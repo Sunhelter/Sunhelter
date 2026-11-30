@@ -1,0 +1,51 @@
+name: Sync proxy rules
+
+on:
+  schedule:
+    # Every day at 20:00 UTC (04:00 next day in Asia/Shanghai).
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Clash/DirectRule.list'
+      - 'Clash/ProxyRule.list'
+      - 'Clash/RejectRule.list'
+      - 'scripts/sync_rules.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-rules
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Sync rules
+        env:
+          TZ: Asia/Shanghai
+        run: python3 scripts/sync_rules.py
+
+      - name: Commit and push changes
+        run: |
+          if [ -n "$(git status --porcelain Clash/ Loon/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Clash/ Loon/
+            git commit -m "Sync proxy rules"
+            git push
+          else
+            echo "No rule changes detected."
+          fi
