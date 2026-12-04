@@ -44,7 +44,13 @@ HTTP_RETRIES = 3
 USER_AGENT = "Sunhelter-rules-sync/1.0 (+https://github.com/Sunhelter/Sunhelter)"
 
 # Hand-maintained lists: Clash/ is the source of truth, Loon/ is generated.
-CUSTOM_RULES = ("DirectRule", "ProxyRule", "RejectRule")
+CUSTOM_RULES = (
+    "DirectRule",
+    "ProxyRule",
+    "RejectRule",
+    "GameDownload",
+    "GameStore",
+)
 
 # Upstream rulesets mirrored into both Clash/ and Loon/.
 # name -> list of paths relative to UPSTREAM_BASE
