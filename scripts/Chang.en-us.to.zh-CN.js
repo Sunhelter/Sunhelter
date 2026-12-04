@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         切换文档语言至简体中文
-// @namespace    https://github.com/Sunhelter/Sunhelter/blob/main/scripts/Chang.en-us.to.zh-CN.js
+// @namespace    https://github.com/Sunhelter/LearningFile/blob/master/UserScript/Chang.en-us.to.zh-CN.js
 // @version      1.0.0
 // @description  自动将 Microsoft Learn / MDN 的英文、繁中或日文文档切换为简体中文（含 404 与防死循环检测）
 // @author       Sunhelter
