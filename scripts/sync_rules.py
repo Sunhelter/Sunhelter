@@ -17,6 +17,8 @@ Only the Python standard library is used, so the script runs unchanged on a
 local machine and in GitHub Actions:
 
     HTTPS_PROXY=http://127.0.0.1:7890 python3 scripts/sync_rules.py   # local
+    python3 scripts/sync_rules.py --only custom                       # local custom only
+    python3 scripts/sync_rules.py --dry-run                           # preview changes
     python3 scripts/sync_rules.py                                     # CI
 
 Proxy configuration is picked up automatically from the standard
@@ -29,14 +31,18 @@ tree clean when upstream rules are unchanged.
 
 from __future__ import annotations
 
+import argparse
 import ipaddress
 import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CLASH_DIR = REPO_ROOT / "Clash"
@@ -45,14 +51,30 @@ LOON_DIR = REPO_ROOT / "Loon"
 UPSTREAM_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
 HTTP_TIMEOUT = 30
 HTTP_RETRIES = 3
+DEFAULT_WORKERS = 8
 USER_AGENT = "Sunhelter-rules-sync/1.0 (+https://github.com/Sunhelter/Sunhelter)"
+TIMEZONE_NAME = "Asia/Shanghai"
+
+UPDATED_PREFIX = "# UPDATED:"
+EXPECTED_HEADER_PREFIXES = ("# NAME:", "# AUTHOR:", "# REPO:", UPDATED_PREFIX)
+
+DOMAIN_RULE_TYPES = frozenset({"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD"})
+RULE_TYPE_ORDER = (
+    "DOMAIN",
+    "DOMAIN-KEYWORD",
+    "DOMAIN-SUFFIX",
+    "IP-CIDR",
+    "IP-CIDR6",
+    "PROCESS-NAME",
+)
+RULE_TYPE_RANK = {kind: idx for idx, kind in enumerate(RULE_TYPE_ORDER)}
 
 # Hand-maintained lists: Clash/ is the source of truth, Loon/ is generated.
-CUSTOM_RULES = ("DirectRule", "ProxyRule", "RejectRule")
+CUSTOM_RULES: tuple[str, ...] = ("DirectRule", "ProxyRule", "RejectRule")
 
 # Upstream rulesets mirrored into both Clash/ and Loon/.
-# name -> list of paths relative to UPSTREAM_BASE
-UPSTREAM_RULESETS = {
+# name -> tuple of paths relative to UPSTREAM_BASE
+UPSTREAM_RULESETS: dict[str, tuple[str, ...]] = {
     "YouTube": ("geosite/youtube.list",),
     "Gemini": ("geosite/google-gemini.list",),
     "Google": ("geosite/google.list",),
@@ -83,86 +105,99 @@ EXTRA_RULES: dict[str, tuple[str, ...]] = {
     ),
 }
 
+
+@dataclass(frozen=True)
+class GameRulesetConfig:
+    """Configuration for a derived game ruleset."""
+
+    sources: tuple[str, ...]
+    families: frozenset[str]
+    extra: tuple[str, ...]
+
+
 # Game rulesets are derived from upstream data instead of being copied
 # verbatim. Each entry lists the upstream sources plus the domain families
 # that belong to it: a rule is kept when its domain equals a family or is a
 # subdomain of one. Hosts added to a known family are picked up on the next
 # run; a new family has to be added here. GameStore is built after
-# GameDownload and drops rules that GameDownload already contains.
-GAME_RULESETS: dict[str, dict[str, object]] = {
-    "GameDownload": {
-        "sources": ("geosite/category-game-platforms-download.list",),
-        "families": (
-            # Steam
-            "steamcontent.com",
-            "steamcontent.tnkjmec.com",
-            "steampowered.com",
-            "steamstatic.com",
-            "steamchina.com",
-            "steampipe.akamaized.net",
-            "steampipe-kr.akamaized.net",
-            "steampipe-partner.akamaized.net",
-            "steamcdn-a.akamaihd.net",
-            "hwcdn.net",
-            "qtlglb.com",
-            "8686c.com",
-            "clngaa.com",
-            "ksyna.com",
-            "bscstorage.net",
-            "eccdnx.com",
-            "pinyuncloud.com",
-            "queniujq.cn",
-            "pphimalayanrt.com",
-            "wmsj.cn",
-            "comcast.net",
-            "on.net",
-            "orcon.co.nz",
-            "slingshot.co.nz",
-            "webra.ru",
-            # PlayStation
-            "dl.playstation.net",
-            # Xbox
-            "xboxlive.com",
-            "xboxlive.com.edgesuite.net",
-            "xboxlive.cn",
-            "xbox.com",
-            "delivery.mp.microsoft.com",
-            "azureedge.net",
-            # Epic
-            "epicgames.com",
-            "epicgamescdn.com",
-            "egdownload.fastly-edge.com",
-            "epicgames-download1.akamaized.net",
-            # Battle.net
-            "blizzard.com",
-            "cloudn.co.kr",
-            "blzddist1-a.akamaihd.net",
-            "blzddist2-a.akamaihd.net",
-            "blzddist3-a.akamaihd.net",
-            "blzddistkr1-a.akamaihd.net",
-            "leihuo.netease.com",
-            # Riot
-            "riotcdn.net",
-            # EA
-            "origin.com",
-            "origin-a.akamaihd.net",
-            "cdn.ea.com",
-            "prod.cloudflare.cdn.ea.com",
-            # Ubisoft
-            "ubi.com",
-            "ubionline.com.cn",
-            "eo-edgefunctions7.com",
-            # GOG
-            "gog-cdn-fastly.gog.com",
-            "gog-cdn-fastly-cp77.gog.com",
-            "gog-cdn.akamaized.net",
-            "footprint.net",
-            # Bethesda
-            "bethesda.net",
+# GameDownload and drops rules that GameDownload already covers.
+GAME_RULESETS: dict[str, GameRulesetConfig] = {
+    "GameDownload": GameRulesetConfig(
+        sources=("geosite/category-game-platforms-download.list",),
+        families=frozenset(
+            {
+                # Steam
+                "steamcontent.com",
+                "steamcontent.tnkjmec.com",
+                "steampowered.com",
+                "steamstatic.com",
+                "steamchina.com",
+                "steampipe.akamaized.net",
+                "steampipe-kr.akamaized.net",
+                "steampipe-partner.akamaized.net",
+                "steamcdn-a.akamaihd.net",
+                "hwcdn.net",
+                "qtlglb.com",
+                "8686c.com",
+                "clngaa.com",
+                "ksyna.com",
+                "bscstorage.net",
+                "eccdnx.com",
+                "pinyuncloud.com",
+                "queniujq.cn",
+                "pphimalayanrt.com",
+                "wmsj.cn",
+                "comcast.net",
+                "on.net",
+                "orcon.co.nz",
+                "orcon.net.nz",
+                "slingshot.co.nz",
+                "webra.ru",
+                # PlayStation
+                "dl.playstation.net",
+                # Xbox
+                "xboxlive.com",
+                "xboxlive.com.edgesuite.net",
+                "xboxlive.cn",
+                "xbox.com",
+                "delivery.mp.microsoft.com",
+                "azureedge.net",
+                # Epic
+                "epicgames.com",
+                "epicgamescdn.com",
+                "egdownload.fastly-edge.com",
+                "epicgames-download1.akamaized.net",
+                # Battle.net
+                "blizzard.com",
+                "cloudn.co.kr",
+                "blzddist1-a.akamaihd.net",
+                "blzddist2-a.akamaihd.net",
+                "blzddist3-a.akamaihd.net",
+                "blzddistkr1-a.akamaihd.net",
+                "leihuo.netease.com",
+                # Riot
+                "riotcdn.net",
+                # EA
+                "origin.com",
+                "origin-a.akamaihd.net",
+                "cdn.ea.com",
+                "prod.cloudflare.cdn.ea.com",
+                # Ubisoft
+                "ubi.com",
+                "ubionline.com.cn",
+                "eo-edgefunctions7.com",
+                # GOG
+                "gog-cdn-fastly.gog.com",
+                "gog-cdn-fastly-cp77.gog.com",
+                "gog-cdn.akamaized.net",
+                "footprint.net",
+                # Bethesda
+                "bethesda.net",
+            }
         ),
         # Download hosts that upstream does not list: HoYoverse and Kuro
         # launchers plus a few CDN endpoints from the per-platform lists.
-        "extra": (
+        extra=(
             "DOMAIN-KEYWORD,autopatch",
             "DOMAIN,sdk-os-static.mihoyo.com",
             "DOMAIN,hk4e-launcher-static.hoyoverse.com",
@@ -206,9 +241,9 @@ GAME_RULESETS: dict[str, dict[str, object]] = {
             "DOMAIN-SUFFIX,cdn.ea.com",
             "DOMAIN,gog-cdn-lumen.secure2.footprint.net",
         ),
-    },
-    "GameStore": {
-        "sources": (
+    ),
+    "GameStore": GameRulesetConfig(
+        sources=(
             "geosite/steam.list",
             "geosite/playstation.list",
             "geosite/xbox.list",
@@ -222,96 +257,96 @@ GAME_RULESETS: dict[str, dict[str, object]] = {
             "geosite/hoyoverse.list",
             "geosite/kurogames.list",
         ),
-        "families": (
-            # Steam
-            "steampowered.com",
-            "steamcommunity.com",
-            "steamstatic.com",
-            "steamusercontent.com",
-            "steamgames.com",
-            "steam-chat.com",
-            "steam-api.com",
-            "steam.tv",
-            "steamdeck.com",
-            "steamconnecttest.com",
-            "steamstore-a.akamaihd.net",
-            "steamcommunity-a.akamaihd.net",
-            "steamuserimages-a.akamaihd.net",
-            "steamusercontent-a.akamaihd.net",
-            "steamvideo-a.akamaihd.net",
-            "steambroadcast.akamaized.net",
-            "steammobile.akamaized.net",
-            "s.team",
-            "valvesoftware.com",
-            "valve.net",
-            "playartifact.com",
-            "underlords.com",
-            # PlayStation
-            "playstation.com",
-            "playstation.net",
-            "playstationnetwork.com",
-            "sonyentertainmentnetwork.com",
-            # Xbox
-            "xbox.com",
-            "xboxlive.com",
-            "xboxservices.com",
-            "xboxservice.com",
-            "xboxgamepass.com",
-            "xboxplayanywhere.com",
-            "xboxservice.com",
-            "gamepass.com",
-            "xboxgamestudios.com",
-            "xbx.lv",
-            # Epic
-            "epicgames.com",
-            "epicgames.dev",
-            # Battle.net
-            "battle.net",
-            "blizzard.com",
-            "blizzardgearstore.com",
-            # Riot
-            "riotgames.com",
-            "leagueoflegends.com",
-            "valorant.com",
-            "valorant.com",
-            "playvalorant.com",
-            # EA
-            "ea.com",
-            "origin.com",
-            "eastore.com",
-            # Ubisoft
-            "ubisoft.com",
-            "uplay.com",
-            # GOG
-            "gog.com",
-            "gogalaxy.com",
-            "gog-statics.com",
-            "gog-services.com",
-            # Bethesda
-            "bethesda.net",
-            "beth.games",
-            "bethsoft.com",
-            "bethesdagamestudios.com",
-            # HoYoverse
-            "hoyoverse.com",
-            "hoyolab.com",
-            "hoyo.link",
-            "n0vadesktop.com",
-            "genshinimpact.com",
-            "honkaiimpact3.com",
-            "honkaistarrail.com",
-            "zenlesszonezero.com",
-            # Kuro Games
-            "kurogames.com",
-            "kurogame.com",
-            "kurogame-service.com",
-            "kurogame.net",
-            "kurogame.xyz",
-            "kurogames.net",
-            "aki-game.net",
-            "aki-game2.net",
+        families=frozenset(
+            {
+                # Steam
+                "steampowered.com",
+                "steamcommunity.com",
+                "steamstatic.com",
+                "steamusercontent.com",
+                "steamgames.com",
+                "steam-chat.com",
+                "steam-api.com",
+                "steam.tv",
+                "steamdeck.com",
+                "steamconnecttest.com",
+                "steamstore-a.akamaihd.net",
+                "steamcommunity-a.akamaihd.net",
+                "steamuserimages-a.akamaihd.net",
+                "steamusercontent-a.akamaihd.net",
+                "steamvideo-a.akamaihd.net",
+                "steambroadcast.akamaized.net",
+                "steammobile.akamaized.net",
+                "s.team",
+                "valvesoftware.com",
+                "valve.net",
+                "playartifact.com",
+                "underlords.com",
+                # PlayStation
+                "playstation.com",
+                "playstation.net",
+                "playstationnetwork.com",
+                "sonyentertainmentnetwork.com",
+                # Xbox
+                "xbox.com",
+                "xboxlive.com",
+                "xboxservices.com",
+                "xboxservice.com",
+                "xboxgamepass.com",
+                "xboxplayanywhere.com",
+                "gamepass.com",
+                "xboxgamestudios.com",
+                "xbx.lv",
+                # Epic
+                "epicgames.com",
+                "epicgames.dev",
+                # Battle.net
+                "battle.net",
+                "blizzard.com",
+                "blizzardgearstore.com",
+                # Riot
+                "riotgames.com",
+                "leagueoflegends.com",
+                "valorant.com",
+                "playvalorant.com",
+                # EA
+                "ea.com",
+                "origin.com",
+                "eastore.com",
+                # Ubisoft
+                "ubisoft.com",
+                "uplay.com",
+                # GOG
+                "gog.com",
+                "gogalaxy.com",
+                "gog-statics.com",
+                "gog-services.com",
+                # Bethesda
+                "bethesda.net",
+                "beth.games",
+                "bethsoft.com",
+                "bethesdagamestudios.com",
+                # HoYoverse
+                "hoyoverse.com",
+                "hoyolab.com",
+                "hoyo.link",
+                "n0vadesktop.com",
+                "genshinimpact.com",
+                "honkaiimpact3.com",
+                "honkaistarrail.com",
+                "zenlesszonezero.com",
+                # Kuro Games
+                "kurogames.com",
+                "kurogame.com",
+                "kurogame-service.com",
+                "kurogame.net",
+                "kurogame.xyz",
+                "kurogames.net",
+                "aki-game.net",
+                "aki-game2.net",
+            }
         ),
-        "extra": (
+        extra=(
             "DOMAIN-SUFFIX,steamstat.us",
             "DOMAIN-SUFFIX,valorant.com",
             "DOMAIN-SUFFIX,xboxservice.com",
@@ -322,10 +357,17 @@ GAME_RULESETS: dict[str, dict[str, object]] = {
             "DOMAIN-SUFFIX,kuropage.com",
             "DOMAIN-SUFFIX,carystudio.com",
         ),
-    },
+    ),
 }
 
-UPDATED_PREFIX = "# UPDATED:"
+
+def current_timestamp() -> str:
+    """Return the current timestamp in Asia/Shanghai (falling back to local time)."""
+    try:
+        now = datetime.now(ZoneInfo(TIMEZONE_NAME))
+    except ZoneInfoNotFoundError:
+        now = datetime.now()
+    return now.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def build_header(name: str, updated: str) -> list[str]:
@@ -345,7 +387,7 @@ def read_lines(path: Path) -> list[str]:
 
 def rules_without_blanks(lines: Iterable[str]) -> list[str]:
     """Drop blank lines and comment lines."""
-    out = []
+    out: list[str] = []
     for line in lines:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -359,39 +401,127 @@ def compare_body(lines: Iterable[str]) -> list[str]:
     return [line for line in lines if not line.startswith(UPDATED_PREFIX)]
 
 
-def write_if_changed(path: Path, new_lines: list[str], *, label: str) -> bool:
+def write_if_changed(
+    path: Path,
+    new_lines: list[str],
+    *,
+    label: str,
+    dry_run: bool = False,
+) -> bool:
     """Write new_lines to path unless the body is already identical.
 
-    Returns True when the file was written, False when it was left untouched.
+    Returns True when the file was written (or would be written in dry-run mode),
+    False when it was left untouched.
     """
     if path.exists():
         old_lines = read_lines(path)
         if compare_body(old_lines) == compare_body(new_lines):
-            print(f"unchanged  {label}  ({path.relative_to(REPO_ROOT)})")
+            print(f"unchanged     {label}  ({path.relative_to(REPO_ROOT)})")
             return False
+    if dry_run:
+        print(f"would update  {label}  ({path.relative_to(REPO_ROOT)})")
+        return True
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
-    print(f"updated    {label}  ({path.relative_to(REPO_ROOT)})")
+    print(f"updated       {label}  ({path.relative_to(REPO_ROOT)})")
     return True
 
 
+def write_clash_and_loon(
+    name: str,
+    rules: Iterable[str],
+    updated: str,
+    *,
+    dry_run: bool = False,
+) -> int:
+    """Write a canonicalized ruleset to Clash/ and its Loon-compatible subset to Loon/."""
+    clash_rules = canonical(rules)
+    loon_rules = [rule for rule in clash_rules if not rule.startswith("PROCESS-NAME,")]
+    header = build_header(name, updated)
+    changed = 0
+    if write_if_changed(
+        CLASH_DIR / f"{name}.list",
+        header + clash_rules,
+        label=name,
+        dry_run=dry_run,
+    ):
+        changed += 1
+    if write_if_changed(
+        LOON_DIR / f"{name}.list",
+        header + loon_rules,
+        label=name,
+        dry_run=dry_run,
+    ):
+        changed += 1
+    return changed
+
+
 def http_get(url: str) -> str:
-    """Download a URL as UTF-8 text, with a few retries."""
+    """Download a URL as UTF-8 text, retrying transient errors and failing fast on 4xx."""
     last_error: BaseException | None = None
     for attempt in range(1, HTTP_RETRIES + 1):
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
             with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
                 return response.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            # Fail fast on client errors (except 429 Too Many Requests).
+            if 400 <= exc.code < 500 and exc.code != 429:
+                raise RuntimeError(f"failed to download {url}: HTTP {exc.code} {exc.reason}") from exc
+            last_error = exc
         except (urllib.error.URLError, OSError) as exc:
             last_error = exc
-            print(
-                f"warning: download failed ({attempt}/{HTTP_RETRIES}) {url}: {exc}",
-                file=sys.stderr,
-            )
-            if attempt < HTTP_RETRIES:
-                time.sleep(2 * attempt)
+        print(
+            f"warning: download failed ({attempt}/{HTTP_RETRIES}) {url}: {last_error}",
+            file=sys.stderr,
+        )
+        if attempt < HTTP_RETRIES:
+            time.sleep(2 * attempt)
     raise RuntimeError(f"failed to download {url}: {last_error}")
+
+
+def fetch_all_upstream(
+    relative_paths: Iterable[str],
+    *,
+    max_workers: int = DEFAULT_WORKERS,
+) -> dict[str, str]:
+    """Concurrently download all unique upstream paths and return a path -> body map."""
+    unique_paths = list(dict.fromkeys(relative_paths))
+    if not unique_paths:
+        return {}
+    results: dict[str, str] = {}
+    worker_count = max(1, min(max_workers, len(unique_paths)))
+    with ThreadPoolExecutor(max_workers=worker_count) as pool:
+        future_to_path = {
+            pool.submit(http_get, f"{UPSTREAM_BASE}/{path}"): path
+            for path in unique_paths
+        }
+        for future in as_completed(future_to_path):
+            path = future_to_path[future]
+            results[path] = future.result()
+    return results
+
+
+def split_rule(rule: str) -> tuple[str, str]:
+    """Split a Clash rule into its type and value."""
+    kind, _, value = rule.partition(",")
+    return kind, value
+
+
+def normalize_rule(rule: str) -> str:
+    """Normalize whitespace and lowercase domain values for consistent matching."""
+    stripped = rule.strip()
+    kind, value = split_rule(stripped)
+    if kind in DOMAIN_RULE_TYPES:
+        return f"{kind},{value.lower()}"
+    return stripped
+
+
+def domain_ancestors(domain: str) -> Iterator[str]:
+    """Yield domain and each of its parent domains from most specific to TLD."""
+    parts = domain.split(".")
+    for i in range(len(parts)):
+        yield ".".join(parts[i:])
 
 
 def convert_geosite(text: str) -> list[str]:
@@ -402,20 +532,23 @@ def convert_geosite(text: str) -> list[str]:
         if not line or line.startswith("#"):
             continue
         if line.startswith("+."):
-            rules.append(f"DOMAIN-SUFFIX,{line[2:]}")
+            rules.append(f"DOMAIN-SUFFIX,{line[2:].lower()}")
         elif line.startswith("full:"):
-            rules.append(f"DOMAIN,{line[len('full:'):]}")
+            rules.append(f"DOMAIN,{line[len('full:'):].lower()}")
         elif line.startswith("keyword:"):
-            rules.append(f"DOMAIN-KEYWORD,{line[len('keyword:'):]}")
+            rules.append(f"DOMAIN-KEYWORD,{line[len('keyword:'):].lower()}")
         elif line.startswith("regexp:"):
             # Regex rules are not portable to Clash classical / Loon lists.
             continue
         elif ":" in line and line.split(":", 1)[0].isalpha():
             # Other geosite attributes (e.g. include:) are not supported here.
-            print(f"warning: skipping unsupported geosite attribute: {line}", file=sys.stderr)
+            print(
+                f"warning: skipping unsupported geosite attribute: {line}",
+                file=sys.stderr,
+            )
             continue
         else:
-            rules.append(f"DOMAIN,{line}")
+            rules.append(f"DOMAIN,{line.lower()}")
     return rules
 
 
@@ -433,29 +566,28 @@ def convert_geoip(text: str) -> list[str]:
     return rules
 
 
+def parse_upstream(relative_path: str, text: str) -> list[str]:
+    """Parse an upstream file according to its directory prefix and guard against empty output."""
+    if relative_path.startswith("geosite/"):
+        rules = convert_geosite(text)
+    elif relative_path.startswith("geoip/"):
+        rules = convert_geoip(text)
+    else:
+        raise ValueError(f"unsupported upstream path: {relative_path}")
+    if not rules:
+        raise ValueError(f"upstream source produced 0 rules: {relative_path}")
+    return rules
+
+
 def dedupe(rules: Iterable[str]) -> list[str]:
     """Keep first occurrence order while removing duplicates."""
     return list(dict.fromkeys(rules))
 
 
-RULE_TYPE_ORDER = (
-    "DOMAIN",
-    "DOMAIN-KEYWORD",
-    "DOMAIN-SUFFIX",
-    "IP-CIDR",
-    "IP-CIDR6",
-    "PROCESS-NAME",
-)
-
-
 def rule_sort_key(rule: str) -> tuple:
     """Return the canonical sort key: rule type, then domain labels from the TLD down."""
     kind, value = split_rule(rule)
-    rank = (
-        RULE_TYPE_ORDER.index(kind)
-        if kind in RULE_TYPE_ORDER
-        else len(RULE_TYPE_ORDER)
-    )
+    rank = RULE_TYPE_RANK.get(kind, len(RULE_TYPE_ORDER))
     if kind in ("IP-CIDR", "IP-CIDR6"):
         try:
             network = ipaddress.ip_network(value.split(",")[0], strict=False)
@@ -468,96 +600,115 @@ def rule_sort_key(rule: str) -> tuple:
 
 
 def canonical(rules: Iterable[str]) -> list[str]:
-    """Return the rules in the fixed order: type, base domain, then subdomains."""
-    return sorted(dedupe(rules), key=rule_sort_key)
+    """Normalize, deduplicate, and sort rules in canonical order."""
+    normalized = (normalize_rule(rule) for rule in rules)
+    return sorted(dedupe(normalized), key=rule_sort_key)
 
 
-def in_family(domain: str, families: Iterable[str]) -> bool:
+def in_family(domain: str, families: frozenset[str]) -> bool:
     """Return True when domain equals or is a subdomain of a known family."""
-    return any(domain == family or domain.endswith("." + family) for family in families)
-
-
-def split_rule(rule: str) -> tuple[str, str]:
-    """Split a Clash rule into its type and value."""
-    kind, _, value = rule.partition(",")
-    return kind, value
-
-
-def covers(rule: str, domain: str) -> bool:
-    """Return True when rule matches domain."""
-    kind, value = split_rule(rule)
-    if kind == "DOMAIN-SUFFIX":
-        return domain == value or domain.endswith("." + value)
-    if kind == "DOMAIN":
-        return domain == value
-    return False
+    return any(ancestor in families for ancestor in domain_ancestors(domain.lower()))
 
 
 def compress(rules: Iterable[str]) -> list[str]:
-    """Drop rules already covered by a DOMAIN-SUFFIX rule in the same set."""
-    unique = dedupe(rules)
-    suffixes = [value for kind, value in map(split_rule, unique) if kind == "DOMAIN-SUFFIX"]
+    """Drop DOMAIN and redundant child DOMAIN-SUFFIX rules covered by a parent DOMAIN-SUFFIX."""
+    unique = dedupe(normalize_rule(rule) for rule in rules)
+    suffixes = frozenset(
+        value for kind, value in map(split_rule, unique) if kind == "DOMAIN-SUFFIX"
+    )
+    if not suffixes:
+        return unique
     kept: list[str] = []
     for rule in unique:
         kind, value = split_rule(rule)
-        if kind == "DOMAIN" and any(
-            value == suffix or value.endswith("." + suffix) for suffix in suffixes
-        ):
+        if kind == "DOMAIN":
+            if any(ancestor in suffixes for ancestor in domain_ancestors(value)):
+                continue
+        elif kind == "DOMAIN-SUFFIX":
+            ancestors = domain_ancestors(value)
+            next(ancestors, None)  # skip self; only check strictly broader parents
+            if any(ancestor in suffixes for ancestor in ancestors):
+                continue
+        kept.append(rule)
+    return kept
+
+
+def filter_excluded(rules: Iterable[str], excluded: Iterable[str]) -> list[str]:
+    """Drop rules that are strictly covered by any rule in excluded.
+
+    - DOMAIN-SUFFIX,x covers DOMAIN,x, DOMAIN,*.x, DOMAIN-SUFFIX,x, DOMAIN-SUFFIX,*.x
+    - DOMAIN,x covers only DOMAIN,x (never DOMAIN-SUFFIX,x)
+    - DOMAIN-KEYWORD,kw covers any domain/suffix/keyword containing kw
+    """
+    normalized_excluded = [normalize_rule(rule) for rule in excluded]
+    if not normalized_excluded:
+        return list(rules)
+
+    excluded_exact = frozenset(normalized_excluded)
+    excluded_domains: set[str] = set()
+    excluded_suffixes: set[str] = set()
+    excluded_keywords: list[str] = []
+    for rule in normalized_excluded:
+        kind, value = split_rule(rule)
+        if kind == "DOMAIN":
+            excluded_domains.add(value)
+        elif kind == "DOMAIN-SUFFIX":
+            excluded_suffixes.add(value)
+        elif kind == "DOMAIN-KEYWORD":
+            excluded_keywords.append(value)
+
+    kept: list[str] = []
+    for raw_rule in rules:
+        rule = normalize_rule(raw_rule)
+        kind, value = split_rule(rule)
+        if kind == "DOMAIN":
+            if (
+                value in excluded_domains
+                or any(a in excluded_suffixes for a in domain_ancestors(value))
+                or any(kw in value for kw in excluded_keywords)
+            ):
+                continue
+        elif kind == "DOMAIN-SUFFIX":
+            if (
+                any(a in excluded_suffixes for a in domain_ancestors(value))
+                or any(kw in value for kw in excluded_keywords)
+            ):
+                continue
+        elif kind == "DOMAIN-KEYWORD":
+            if any(kw in value for kw in excluded_keywords):
+                continue
+        elif rule in excluded_exact:
             continue
         kept.append(rule)
     return kept
 
 
-def build_game_rules(name: str, excluded: frozenset[str] = frozenset()) -> list[str]:
-    """Build one game ruleset from upstream data filtered by domain family."""
+def build_game_rules(
+    name: str,
+    cache: dict[str, str],
+    excluded: Iterable[str] = (),
+) -> list[str]:
+    """Build one game ruleset from cached upstream data filtered by domain family."""
     config = GAME_RULESETS[name]
     rules: list[str] = []
-    for relative_path in config["sources"]:
+    for relative_path in config.sources:
         if not relative_path.startswith("geosite/"):
             raise ValueError(f"unsupported upstream path: {relative_path}")
-        rules.extend(convert_geosite(http_get(f"{UPSTREAM_BASE}/{relative_path}")))
-    families = config["families"]
-    kept = [
-        rule
-        for rule in dedupe(rules)
-        if split_rule(rule)[0] == "DOMAIN-KEYWORD"
-        or in_family(split_rule(rule)[1], families)
-    ]
-    kept.extend(rule for rule in config["extra"] if rule not in kept)
-    kept = [
-        rule
-        for rule in kept
-        if not any(covers(excluded_rule, split_rule(rule)[1]) for excluded_rule in excluded)
-    ]
+        rules.extend(parse_upstream(relative_path, cache[relative_path]))
 
+    kept = [
+        rule
+        for rule in rules
+        if split_rule(rule)[0] == "DOMAIN-KEYWORD"
+        or in_family(split_rule(rule)[1], config.families)
+    ]
+    kept.extend(config.extra)
+    kept = filter_excluded(kept, excluded)
     return canonical(compress(kept))
 
 
-def sync_game_rulesets(updated: str) -> int:
-    """Rebuild the game rulesets and write them into Clash/ and Loon/."""
-    changed = 0
-    download = build_game_rules("GameDownload")
-    rulesets = (
-        ("GameDownload", download),
-        ("GameStore", build_game_rules("GameStore", frozenset(download))),
-    )
-    for name, rules in rulesets:
-        for target_dir in (CLASH_DIR, LOON_DIR):
-            if write_if_changed(
-                target_dir / f"{name}.list",
-                build_header(name, updated) + rules,
-                label=name,
-            ):
-                changed += 1
-    return changed
-
-
-def sync_custom_rules(updated: str) -> int:
-    """Normalize the hand-maintained lists and mirror them into Loon/.
-
-    Both directories get the canonical order; Loon additionally drops
-    PROCESS-NAME rules, which Loon does not support.
-    """
+def sync_custom_rules(updated: str, *, dry_run: bool = False) -> int:
+    """Normalize hand-maintained Clash/ lists and mirror Loon-compatible rules into Loon/."""
     changed = 0
     for name in CUSTOM_RULES:
         source = CLASH_DIR / f"{name}.list"
@@ -565,63 +716,114 @@ def sync_custom_rules(updated: str) -> int:
             raise FileNotFoundError(f"missing custom rule source: {source}")
         lines = read_lines(source)
         header = lines[:4]
-        expected = ("# NAME:", "# AUTHOR:", "# REPO:", UPDATED_PREFIX)
         if len(header) != 4 or any(
-            not line.startswith(prefix) for line, prefix in zip(header, expected)
+            not line.startswith(prefix)
+            for line, prefix in zip(header, EXPECTED_HEADER_PREFIXES)
         ):
             raise ValueError(f"invalid 4-line header in {source}")
-        rules = canonical(rules_without_blanks(lines[4:]))
-        if write_if_changed(source, build_header(name, updated) + rules, label=name):
-            changed += 1
-        loon_rules = [rule for rule in rules if not rule.startswith("PROCESS-NAME,")]
-        if write_if_changed(
-            LOON_DIR / f"{name}.list",
-            build_header(name, updated) + loon_rules,
-            label=name,
-        ):
-            changed += 1
+        changed += write_clash_and_loon(
+            name,
+            rules_without_blanks(lines[4:]),
+            updated,
+            dry_run=dry_run,
+        )
     return changed
 
 
-def sync_upstream_rulesets(updated: str) -> int:
-    """Download the mirrors from MetaCubeX and write them into Clash/ and Loon/."""
+def sync_game_rulesets(
+    updated: str,
+    cache: dict[str, str],
+    *,
+    dry_run: bool = False,
+) -> int:
+    """Rebuild the game rulesets and write them into Clash/ and Loon/."""
+    changed = 0
+    download = build_game_rules("GameDownload", cache)
+    store = build_game_rules("GameStore", cache, excluded=download)
+    for name, rules in (("GameDownload", download), ("GameStore", store)):
+        changed += write_clash_and_loon(name, rules, updated, dry_run=dry_run)
+    return changed
+
+
+def sync_upstream_rulesets(
+    updated: str,
+    cache: dict[str, str],
+    *,
+    dry_run: bool = False,
+) -> int:
+    """Write upstream MetaCubeX mirrors into Clash/ and Loon/."""
     changed = 0
     for name, sources in UPSTREAM_RULESETS.items():
         rules: list[str] = []
         for relative_path in sources:
-            url = f"{UPSTREAM_BASE}/{relative_path}"
-            text = http_get(url)
-            if relative_path.startswith("geosite/"):
-                rules.extend(convert_geosite(text))
-            elif relative_path.startswith("geoip/"):
-                rules.extend(convert_geoip(text))
-            else:
-                raise ValueError(f"unsupported upstream path: {relative_path}")
-        rules = dedupe(rules)
-        rules.extend(rule for rule in EXTRA_RULES.get(name, ()) if rule not in rules)
-        header = build_header(name, updated)
-        for target_dir in (CLASH_DIR, LOON_DIR):
-            loon_rules = [
-                rule for rule in rules if not rule.startswith("PROCESS-NAME,")
-            ]
-            if write_if_changed(
-                target_dir / f"{name}.list", header + canonical(loon_rules), label=name
-            ):
-                changed += 1
+            rules.extend(parse_upstream(relative_path, cache[relative_path]))
+        rules.extend(EXTRA_RULES.get(name, ()))
+        changed += write_clash_and_loon(name, rules, updated, dry_run=dry_run)
     return changed
 
 
-def main() -> int:
-    updated = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"run at {updated} (local time)")
+def collect_required_upstream_paths(targets: frozenset[str]) -> list[str]:
+    """Return all upstream relative paths required for the selected sync targets."""
+    paths: list[str] = []
+    if "game" in targets:
+        for config in GAME_RULESETS.values():
+            paths.extend(config.sources)
+    if "upstream" in targets:
+        for sources in UPSTREAM_RULESETS.values():
+            paths.extend(sources)
+    return paths
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse optional CLI arguments."""
+    parser = argparse.ArgumentParser(
+        description="Sync Clash/ and Loon/ proxy rule lists.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check for changes without writing any files.",
+    )
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        choices=("custom", "game", "upstream"),
+        help="Run only the selected sync stage(s) (default: all).",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Max concurrent upstream downloads (default: {DEFAULT_WORKERS}).",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    targets = frozenset(args.only) if args.only else frozenset({"custom", "game", "upstream"})
+    updated = current_timestamp()
+    mode = " [dry-run]" if args.dry_run else ""
+    print(f"run at {updated} ({TIMEZONE_NAME}){mode}")
+
     try:
-        changed = sync_custom_rules(updated)
-        changed += sync_game_rulesets(updated)
-        changed += sync_upstream_rulesets(updated)
+        cache = fetch_all_upstream(
+            collect_required_upstream_paths(targets),
+            max_workers=args.workers,
+        )
+        changed = 0
+        if "custom" in targets:
+            changed += sync_custom_rules(updated, dry_run=args.dry_run)
+        if "game" in targets:
+            changed += sync_game_rulesets(updated, cache, dry_run=args.dry_run)
+        if "upstream" in targets:
+            changed += sync_upstream_rulesets(updated, cache, dry_run=args.dry_run)
     except Exception as exc:  # noqa: BLE001 - surface any failure to CI logs
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"done: {changed} file(s) updated")
+
+    verb = "would be updated" if args.dry_run else "updated"
+    print(f"done: {changed} file(s) {verb}")
     return 0
 
 

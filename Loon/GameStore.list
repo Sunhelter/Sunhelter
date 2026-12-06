@@ -1,7 +1,7 @@
 # NAME: GameStore
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-06 17:57:26
+# UPDATED: 2026-12-06 20:31:38
 DOMAIN,steamcommunity-a.akamaihd.net
 DOMAIN,steamstore-a.akamaihd.net
 DOMAIN,steamusercontent-a.akamaihd.net
@@ -20,7 +20,6 @@ DOMAIN-SUFFIX,epicgames.com
 DOMAIN-SUFFIX,gamepass.com
 DOMAIN-SUFFIX,genshinimpact.com
 DOMAIN-SUFFIX,gog.com
-DOMAIN-SUFFIX,insights-collector.gog.com
 DOMAIN-SUFFIX,gog-services.com
 DOMAIN-SUFFIX,gog-statics.com
 DOMAIN-SUFFIX,gogalaxy.com
@@ -29,7 +28,6 @@ DOMAIN-SUFFIX,honkaistarrail.com
 DOMAIN-SUFFIX,hoyolab.com
 DOMAIN-SUFFIX,hoyoplay.com
 DOMAIN-SUFFIX,hoyoverse.com
-DOMAIN-SUFFIX,log-upload-os.hoyoverse.com
 DOMAIN-SUFFIX,kurogame.com
 DOMAIN-SUFFIX,kurogame-service.com
 DOMAIN-SUFFIX,kurogames.com
