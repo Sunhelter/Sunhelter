@@ -2,11 +2,14 @@
 """Sync proxy rule lists into the Loon/ directory and refresh upstream rulesets.
 
 This script is the single automation entry point for the rule lists in this
-repository. It has two jobs:
+repository. It has three jobs:
 
 1. Custom rules: mirror the hand-maintained files under Clash/ into Loon/,
    dropping rule types that Loon does not support (PROCESS-NAME).
-2. Upstream rulesets: download the rulesets we mirror from
+2. Game rulesets: build the GameDownload / GameStore lists from the upstream
+   geosite data, keeping only the domain families each platform uses for
+   content delivery or for storefront / account / community traffic.
+3. Upstream rulesets: download the rulesets we mirror from
    MetaCubeX/meta-rules-dat (meta branch) and write them into both Clash/
    and Loon/.
 
@@ -44,13 +47,7 @@ HTTP_RETRIES = 3
 USER_AGENT = "Sunhelter-rules-sync/1.0 (+https://github.com/Sunhelter/Sunhelter)"
 
 # Hand-maintained lists: Clash/ is the source of truth, Loon/ is generated.
-CUSTOM_RULES = (
-    "DirectRule",
-    "ProxyRule",
-    "RejectRule",
-    "GameDownload",
-    "GameStore",
-)
+CUSTOM_RULES = ("DirectRule", "ProxyRule", "RejectRule")
 
 # Upstream rulesets mirrored into both Clash/ and Loon/.
 # name -> list of paths relative to UPSTREAM_BASE
@@ -83,6 +80,248 @@ EXTRA_RULES: dict[str, tuple[str, ...]] = {
         "DOMAIN-SUFFIX,copilot.com",
         "DOMAIN-SUFFIX,copilot.microsoft.com",
     ),
+}
+
+# Game rulesets are derived from upstream data instead of being copied
+# verbatim. Each entry lists the upstream sources plus the domain families
+# that belong to it: a rule is kept when its domain equals a family or is a
+# subdomain of one. Hosts added to a known family are picked up on the next
+# run; a new family has to be added here. GameStore is built after
+# GameDownload and drops rules that GameDownload already contains.
+GAME_RULESETS: dict[str, dict[str, object]] = {
+    "GameDownload": {
+        "sources": ("geosite/category-game-platforms-download.list",),
+        "families": (
+            # Steam
+            "steamcontent.com",
+            "steamcontent.tnkjmec.com",
+            "steampowered.com",
+            "steamstatic.com",
+            "steamchina.com",
+            "steampipe.akamaized.net",
+            "steampipe-kr.akamaized.net",
+            "steampipe-partner.akamaized.net",
+            "steamcdn-a.akamaihd.net",
+            "hwcdn.net",
+            "qtlglb.com",
+            "8686c.com",
+            "clngaa.com",
+            "ksyna.com",
+            "bscstorage.net",
+            "eccdnx.com",
+            "pinyuncloud.com",
+            "queniujq.cn",
+            "pphimalayanrt.com",
+            "wmsj.cn",
+            "comcast.net",
+            "on.net",
+            "orcon.co.nz",
+            "slingshot.co.nz",
+            "webra.ru",
+            # PlayStation
+            "dl.playstation.net",
+            # Xbox
+            "xboxlive.com",
+            "xboxlive.com.edgesuite.net",
+            "xboxlive.cn",
+            "xbox.com",
+            "delivery.mp.microsoft.com",
+            "azureedge.net",
+            # Epic
+            "epicgames.com",
+            "epicgamescdn.com",
+            "egdownload.fastly-edge.com",
+            "epicgames-download1.akamaized.net",
+            # Battle.net
+            "blizzard.com",
+            "cloudn.co.kr",
+            "blzddist1-a.akamaihd.net",
+            "blzddist2-a.akamaihd.net",
+            "blzddist3-a.akamaihd.net",
+            "blzddistkr1-a.akamaihd.net",
+            "leihuo.netease.com",
+            # Riot
+            "riotcdn.net",
+            # EA
+            "origin.com",
+            "origin-a.akamaihd.net",
+            "cdn.ea.com",
+            "prod.cloudflare.cdn.ea.com",
+            # Ubisoft
+            "ubi.com",
+            "ubionline.com.cn",
+            "eo-edgefunctions7.com",
+            # GOG
+            "gog-cdn-fastly.gog.com",
+            "gog-cdn-fastly-cp77.gog.com",
+            "gog-cdn.akamaized.net",
+            "footprint.net",
+            # Bethesda
+            "bethesda.net",
+        ),
+        # Download hosts that upstream does not list: HoYoverse and Kuro
+        # launchers plus a few CDN endpoints from the per-platform lists.
+        "extra": (
+            "DOMAIN-KEYWORD,autopatch",
+            "DOMAIN,sdk-os-static.mihoyo.com",
+            "DOMAIN,hk4e-launcher-static.hoyoverse.com",
+            "DOMAIN,hkrpg-launcher-static.hoyoverse.com",
+            "DOMAIN,download-porter.hoyoverse.com",
+            "DOMAIN,prod-alicdn-gamestarter.kurogame.com",
+            "DOMAIN,prod-volcdn-gamestarter.kurogame.net",
+            "DOMAIN,sdk-prod-cdn-aws.kurogame-service.com",
+            "DOMAIN-SUFFIX,steamcontent.com",
+            "DOMAIN-SUFFIX,steamcontent.tnkjmec.com",
+            "DOMAIN,cm.steampowered.com",
+            "DOMAIN-SUFFIX,content.steampowered.com",
+            "DOMAIN-SUFFIX,steamcdn-a.akamaihd.net",
+            "DOMAIN-SUFFIX,f3b7q2p3.ssl.hwcdn.net",
+            "DOMAIN-SUFFIX,a4e8s8k3.map2.ssl.hwcdn.net",
+            "DOMAIN-SUFFIX,steam.apac.qtlglb.com",
+            "DOMAIN-SUFFIX,steam.cdn.webra.ru",
+            "DOMAIN-SUFFIX,steam.cdn.on.net",
+            "DOMAIN-SUFFIX,steam.cdn.orcon.net.nz",
+            "DOMAIN-SUFFIX,steam.cdn.slingshot.co.nz",
+            "DOMAIN-SUFFIX,dl.steam.ksyna.com",
+            "DOMAIN-SUFFIX,st.dl.pinyuncloud.com",
+            "DOMAIN-SUFFIX,csgo.wmsj.cn",
+            "DOMAIN-SUFFIX,dota2.wmsj.cn",
+            "DOMAIN-SUFFIX,wmsjsteam.com",
+            "DOMAIN-SUFFIX,steampowered.com.8686c.com",
+            "DOMAIN-SUFFIX,steamstatic.com.8686c.com",
+            "DOMAIN,d1.xboxlive.com",
+            "DOMAIN,packagespc.xboxlive.com",
+            "DOMAIN,download.xbox.com",
+            "DOMAIN,pf-cdn-content-prod.azureedge.net",
+            "DOMAIN-SUFFIX,xboxlive.cn",
+            "DOMAIN-SUFFIX,xboxlive.com.edgesuite.net",
+            "DOMAIN-SUFFIX,download.xbox.com.edgesuite.net",
+            "DOMAIN-SUFFIX,epicgamescdn.com",
+            "DOMAIN,blzddist2-a.akamaihd.net",
+            "DOMAIN,blzddist3-a.akamaihd.net",
+            "DOMAIN-SUFFIX,depot.battle.net",
+            "DOMAIN-SUFFIX,riotcdn.net",
+            "DOMAIN,download.dm.origin.com",
+            "DOMAIN-SUFFIX,cdn.ea.com",
+            "DOMAIN,gog-cdn-lumen.secure2.footprint.net",
+        ),
+    },
+    "GameStore": {
+        "sources": (
+            "geosite/steam.list",
+            "geosite/playstation.list",
+            "geosite/xbox.list",
+            "geosite/epicgames.list",
+            "geosite/blizzard.list",
+            "geosite/riot.list",
+            "geosite/ea.list",
+            "geosite/ubisoft.list",
+            "geosite/gog.list",
+            "geosite/bethesda.list",
+            "geosite/hoyoverse.list",
+            "geosite/kurogames.list",
+        ),
+        "families": (
+            # Steam
+            "steampowered.com",
+            "steamcommunity.com",
+            "steamstatic.com",
+            "steamusercontent.com",
+            "steamgames.com",
+            "steam-chat.com",
+            "steam-api.com",
+            "steam.tv",
+            "steamdeck.com",
+            "steamconnecttest.com",
+            "steamstore-a.akamaihd.net",
+            "steamcommunity-a.akamaihd.net",
+            "steamuserimages-a.akamaihd.net",
+            "steamusercontent-a.akamaihd.net",
+            "steamvideo-a.akamaihd.net",
+            "steambroadcast.akamaized.net",
+            "steammobile.akamaized.net",
+            "s.team",
+            "valvesoftware.com",
+            "valve.net",
+            "playartifact.com",
+            "underlords.com",
+            # PlayStation
+            "playstation.com",
+            "playstation.net",
+            "playstationnetwork.com",
+            "sonyentertainmentnetwork.com",
+            # Xbox
+            "xbox.com",
+            "xboxlive.com",
+            "xboxservices.com",
+            "xboxservice.com",
+            "xboxgamepass.com",
+            "xboxplayanywhere.com",
+            "xboxservice.com",
+            "gamepass.com",
+            "xboxgamestudios.com",
+            "xbx.lv",
+            # Epic
+            "epicgames.com",
+            "epicgames.dev",
+            # Battle.net
+            "battle.net",
+            "blizzard.com",
+            "blizzardgearstore.com",
+            # Riot
+            "riotgames.com",
+            "leagueoflegends.com",
+            "valorant.com",
+            "valorant.com",
+            "playvalorant.com",
+            # EA
+            "ea.com",
+            "origin.com",
+            "eastore.com",
+            # Ubisoft
+            "ubisoft.com",
+            "uplay.com",
+            # GOG
+            "gog.com",
+            "gogalaxy.com",
+            "gog-statics.com",
+            "gog-services.com",
+            # Bethesda
+            "bethesda.net",
+            "beth.games",
+            "bethsoft.com",
+            "bethesdagamestudios.com",
+            # HoYoverse
+            "hoyoverse.com",
+            "hoyolab.com",
+            "hoyo.link",
+            "n0vadesktop.com",
+            "genshinimpact.com",
+            "honkaiimpact3.com",
+            "honkaistarrail.com",
+            "zenlesszonezero.com",
+            # Kuro Games
+            "kurogames.com",
+            "kurogame.com",
+            "kurogame-service.com",
+            "kurogame.net",
+            "kurogame.xyz",
+            "kurogames.net",
+            "aki-game.net",
+            "aki-game2.net",
+        ),
+        "extra": (
+            "DOMAIN-SUFFIX,steamstat.us",
+            "DOMAIN-SUFFIX,valorant.com",
+            "DOMAIN-SUFFIX,xboxservice.com",
+            "DOMAIN-SUFFIX,starrails.com",
+            "DOMAIN-SUFFIX,themisweeps.com",
+            "DOMAIN-SUFFIX,tearsofthemis.com",
+            "DOMAIN-SUFFIX,hoyoplay.com",
+            "DOMAIN-SUFFIX,kuropage.com",
+            "DOMAIN-SUFFIX,carystudio.com",
+        ),
+    },
 }
 
 UPDATED_PREFIX = "# UPDATED:"
@@ -198,6 +437,85 @@ def dedupe(rules: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(rules))
 
 
+def in_family(domain: str, families: Iterable[str]) -> bool:
+    """Return True when domain equals or is a subdomain of a known family."""
+    return any(domain == family or domain.endswith("." + family) for family in families)
+
+
+def split_rule(rule: str) -> tuple[str, str]:
+    """Split a Clash rule into its type and value."""
+    kind, _, value = rule.partition(",")
+    return kind, value
+
+
+def covers(rule: str, domain: str) -> bool:
+    """Return True when rule matches domain."""
+    kind, value = split_rule(rule)
+    if kind == "DOMAIN-SUFFIX":
+        return domain == value or domain.endswith("." + value)
+    if kind == "DOMAIN":
+        return domain == value
+    return False
+
+
+def compress(rules: Iterable[str]) -> list[str]:
+    """Drop rules already covered by a DOMAIN-SUFFIX rule in the same set."""
+    unique = dedupe(rules)
+    suffixes = [value for kind, value in map(split_rule, unique) if kind == "DOMAIN-SUFFIX"]
+    kept: list[str] = []
+    for rule in unique:
+        kind, value = split_rule(rule)
+        if kind == "DOMAIN" and any(
+            value == suffix or value.endswith("." + suffix) for suffix in suffixes
+        ):
+            continue
+        kept.append(rule)
+    return kept
+
+
+def build_game_rules(name: str, excluded: frozenset[str] = frozenset()) -> list[str]:
+    """Build one game ruleset from upstream data filtered by domain family."""
+    config = GAME_RULESETS[name]
+    rules: list[str] = []
+    for relative_path in config["sources"]:
+        if not relative_path.startswith("geosite/"):
+            raise ValueError(f"unsupported upstream path: {relative_path}")
+        rules.extend(convert_geosite(http_get(f"{UPSTREAM_BASE}/{relative_path}")))
+    families = config["families"]
+    kept = [
+        rule
+        for rule in dedupe(rules)
+        if split_rule(rule)[0] == "DOMAIN-KEYWORD"
+        or in_family(split_rule(rule)[1], families)
+    ]
+    kept.extend(rule for rule in config["extra"] if rule not in kept)
+    kept = [
+        rule
+        for rule in kept
+        if not any(covers(excluded_rule, split_rule(rule)[1]) for excluded_rule in excluded)
+    ]
+
+    return sorted(set(compress(kept)), key=lambda rule: (rule.split(",", 1)[1], rule))
+
+
+def sync_game_rulesets(updated: str) -> int:
+    """Rebuild the game rulesets and write them into Clash/ and Loon/."""
+    changed = 0
+    download = build_game_rules("GameDownload")
+    rulesets = (
+        ("GameDownload", download),
+        ("GameStore", build_game_rules("GameStore", frozenset(download))),
+    )
+    for name, rules in rulesets:
+        for target_dir in (CLASH_DIR, LOON_DIR):
+            target = target_dir / f"{name}.list"
+            if write_if_changed(
+                target, build_header(name, updated) + rules, label=name
+            ):
+                changed += 1
+    return changed
+
+
 def sync_custom_rules() -> int:
     """Mirror Clash/<name>.list into Loon/<name>.list, dropping PROCESS-NAME rules."""
     changed = 0
@@ -256,6 +574,7 @@ def main() -> int:
     print(f"run at {updated} (local time)")
     try:
         changed = sync_custom_rules()
+        changed += sync_game_rulesets(updated)
         changed += sync_upstream_rulesets(updated)
     except Exception as exc:  # noqa: BLE001 - surface any failure to CI logs
         print(f"error: {exc}", file=sys.stderr)
