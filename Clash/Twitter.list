@@ -1,31 +1,31 @@
 # NAME: Twitter
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-11-30 12:39:04
-DOMAIN-SUFFIX,twitter.jp
+# UPDATED: 2026-12-06 17:57:26
 DOMAIN-SUFFIX,twitter.biz
-DOMAIN-SUFFIX,pscp.tv
 DOMAIN-SUFFIX,t.co
+DOMAIN-SUFFIX,vine.co
+DOMAIN-SUFFIX,ads-twitter.com
+DOMAIN-SUFFIX,cms-twdigitalassets.com
 DOMAIN-SUFFIX,tellapart.com
 DOMAIN-SUFFIX,tweetdeck.com
 DOMAIN-SUFFIX,twimg.com
-DOMAIN-SUFFIX,twittercommunity.com
-DOMAIN-SUFFIX,x.com
-DOMAIN-SUFFIX,twitter.com
-DOMAIN-SUFFIX,periscope.tv
-DOMAIN-SUFFIX,cms-twdigitalassets.com
 DOMAIN-SUFFIX,twitpic.com
+DOMAIN-SUFFIX,twitter.com
+DOMAIN-SUFFIX,twittercommunity.com
 DOMAIN-SUFFIX,twitterflightschool.com
 DOMAIN-SUFFIX,twitterinc.com
 DOMAIN-SUFFIX,twitteroauth.com
-DOMAIN-SUFFIX,twitterstat.us
-DOMAIN-SUFFIX,twtrdns.net
 DOMAIN-SUFFIX,twttr.com
-DOMAIN-SUFFIX,twttr.net
 DOMAIN-SUFFIX,twvid.com
-DOMAIN-SUFFIX,vine.co
+DOMAIN-SUFFIX,x.com
+DOMAIN-SUFFIX,twitter.jp
 DOMAIN-SUFFIX,twitter.map.fastly.net
-DOMAIN-SUFFIX,ads-twitter.com
+DOMAIN-SUFFIX,twtrdns.net
+DOMAIN-SUFFIX,twttr.net
+DOMAIN-SUFFIX,periscope.tv
+DOMAIN-SUFFIX,pscp.tv
+DOMAIN-SUFFIX,twitterstat.us
 IP-CIDR,8.25.194.0/23,no-resolve
 IP-CIDR,8.25.196.0/23,no-resolve
 IP-CIDR,64.63.0.0/18,no-resolve

@@ -29,6 +29,7 @@ tree clean when upstream rules are unchanged.
 
 from __future__ import annotations
 
+import ipaddress
 import sys
 import time
 import urllib.error
@@ -437,6 +438,40 @@ def dedupe(rules: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(rules))
 
 
+RULE_TYPE_ORDER = (
+    "DOMAIN",
+    "DOMAIN-KEYWORD",
+    "DOMAIN-SUFFIX",
+    "IP-CIDR",
+    "IP-CIDR6",
+    "PROCESS-NAME",
+)
+
+
+def rule_sort_key(rule: str) -> tuple:
+    """Return the canonical sort key: rule type, then domain labels from the TLD down."""
+    kind, value = split_rule(rule)
+    rank = (
+        RULE_TYPE_ORDER.index(kind)
+        if kind in RULE_TYPE_ORDER
+        else len(RULE_TYPE_ORDER)
+    )
+    if kind in ("IP-CIDR", "IP-CIDR6"):
+        try:
+            network = ipaddress.ip_network(value.split(",")[0], strict=False)
+        except ValueError:
+            return (rank, 0, value)
+        return (rank, 1, network.version, int(network.network_address), network.prefixlen)
+    if kind == "PROCESS-NAME":
+        return (rank, 1, value.lower())
+    return (rank, 2, tuple(reversed(value.lower().split("."))))
+
+
+def canonical(rules: Iterable[str]) -> list[str]:
+    """Return the rules in the fixed order: type, base domain, then subdomains."""
+    return sorted(dedupe(rules), key=rule_sort_key)
+
+
 def in_family(domain: str, families: Iterable[str]) -> bool:
     """Return True when domain equals or is a subdomain of a known family."""
     return any(domain == family or domain.endswith("." + family) for family in families)
@@ -495,7 +530,7 @@ def build_game_rules(name: str, excluded: frozenset[str] = frozenset()) -> list[
         if not any(covers(excluded_rule, split_rule(rule)[1]) for excluded_rule in excluded)
     ]
 
-    return sorted(set(compress(kept)), key=lambda rule: (rule.split(",", 1)[1], rule))
+    return canonical(compress(kept))
 
 
 def sync_game_rulesets(updated: str) -> int:
@@ -508,16 +543,21 @@ def sync_game_rulesets(updated: str) -> int:
     )
     for name, rules in rulesets:
         for target_dir in (CLASH_DIR, LOON_DIR):
-            target = target_dir / f"{name}.list"
             if write_if_changed(
-                target, build_header(name, updated) + rules, label=name
+                target_dir / f"{name}.list",
+                build_header(name, updated) + rules,
+                label=name,
             ):
                 changed += 1
     return changed
 
 
-def sync_custom_rules() -> int:
-    """Mirror Clash/<name>.list into Loon/<name>.list, dropping PROCESS-NAME rules."""
+def sync_custom_rules(updated: str) -> int:
+    """Normalize the hand-maintained lists and mirror them into Loon/.
+
+    Both directories get the canonical order; Loon additionally drops
+    PROCESS-NAME rules, which Loon does not support.
+    """
     changed = 0
     for name in CUSTOM_RULES:
         source = CLASH_DIR / f"{name}.list"
@@ -530,13 +570,15 @@ def sync_custom_rules() -> int:
             not line.startswith(prefix) for line, prefix in zip(header, expected)
         ):
             raise ValueError(f"invalid 4-line header in {source}")
-        rules = [
-            line
-            for line in rules_without_blanks(lines[4:])
-            if not line.startswith("PROCESS-NAME,")
-        ]
-        target_lines = dedupe(header + rules)
-        if write_if_changed(LOON_DIR / f"{name}.list", target_lines, label=name):
+        rules = canonical(rules_without_blanks(lines[4:]))
+        if write_if_changed(source, build_header(name, updated) + rules, label=name):
+            changed += 1
+        loon_rules = [rule for rule in rules if not rule.startswith("PROCESS-NAME,")]
+        if write_if_changed(
+            LOON_DIR / f"{name}.list",
+            build_header(name, updated) + loon_rules,
+            label=name,
+        ):
             changed += 1
     return changed
 
@@ -563,7 +605,7 @@ def sync_upstream_rulesets(updated: str) -> int:
                 rule for rule in rules if not rule.startswith("PROCESS-NAME,")
             ]
             if write_if_changed(
-                target_dir / f"{name}.list", header + loon_rules, label=name
+                target_dir / f"{name}.list", header + canonical(loon_rules), label=name
             ):
                 changed += 1
     return changed
@@ -573,7 +615,7 @@ def main() -> int:
     updated = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"run at {updated} (local time)")
     try:
-        changed = sync_custom_rules()
+        changed = sync_custom_rules(updated)
         changed += sync_game_rulesets(updated)
         changed += sync_upstream_rulesets(updated)
     except Exception as exc:  # noqa: BLE001 - surface any failure to CI logs
