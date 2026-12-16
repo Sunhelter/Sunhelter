@@ -1,7 +1,7 @@
 # NAME: Gemini
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-13 16:27:33
+# UPDATED: 2026-12-16 17:09:59
 DOMAIN,aicode.clients.google.com
 DOMAIN,alkalicore-pa.clients.google.com
 DOMAIN,alkalimakersuite-pa.clients.google.com
@@ -24,6 +24,7 @@ DOMAIN,notebooklm.googleapis.com
 DOMAIN,notebooklm-pa.googleapis.com
 DOMAIN,ai.google.dev
 DOMAIN,antigravity.static.usercontent.goog
+DOMAIN-SUFFIX,g.ai
 DOMAIN-SUFFIX,gemma.ai
 DOMAIN-SUFFIX,deepmind.com
 DOMAIN-SUFFIX,aistudio.google.com

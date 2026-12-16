@@ -1,7 +1,7 @@
 # NAME: YouTube
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-06 17:57:26
+# UPDATED: 2026-12-16 17:09:59
 DOMAIN,yt3.googleusercontent.com
 DOMAIN-SUFFIX,youtube.co.ae
 DOMAIN-SUFFIX,youtube.ae
@@ -44,6 +44,7 @@ DOMAIN-SUFFIX,googlevideo.com
 DOMAIN-SUFFIX,withyoutube.com
 DOMAIN-SUFFIX,youtube.com
 DOMAIN-SUFFIX,ads.youtube.com
+DOMAIN-SUFFIX,youtube-3rd-party.com
 DOMAIN-SUFFIX,youtube-nocookie.com
 DOMAIN-SUFFIX,youtubeeducation.com
 DOMAIN-SUFFIX,youtubefanfest.com
