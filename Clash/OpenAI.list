@@ -1,7 +1,7 @@
 # NAME: OpenAI
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-06 17:57:26
+# UPDATED: 2026-12-17 09:21:50
 DOMAIN,browser-intake-datadoghq.com
 DOMAIN,openai.qualtrics.com
 DOMAIN,o207216.ingest.sentry.io
@@ -29,4 +29,5 @@ DOMAIN-SUFFIX,searchgpt.com
 DOMAIN-SUFFIX,sora.com
 DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net
 DOMAIN-SUFFIX,openai.org
+DOMAIN-SUFFIX,openaifoundation.org
 DOMAIN-SUFFIX,chatgpt.site
