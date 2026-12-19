@@ -1,7 +1,7 @@
 # NAME: ProxyRule
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-06 17:57:26
+# UPDATED: 2026-12-19 19:59:00
 DOMAIN-SUFFIX,vercel.app
 DOMAIN-SUFFIX,nn.ci
 DOMAIN-SUFFIX,clouddrive2.com
@@ -9,7 +9,7 @@ DOMAIN-SUFFIX,vercel.com
 DOMAIN-SUFFIX,docker.io
 DOMAIN-SUFFIX,themoviedb.org
 DOMAIN-SUFFIX,trakt.tv
-IP-CIDR,1.0.0.1/32
-IP-CIDR,1.1.1.1/32
-IP-CIDR,8.8.4.4/32
-IP-CIDR,8.8.8.8/32
+IP-CIDR,1.0.0.1/32,no-resolve
+IP-CIDR,1.1.1.1/32,no-resolve
+IP-CIDR,8.8.4.4/32,no-resolve
+IP-CIDR,8.8.8.8/32,no-resolve
