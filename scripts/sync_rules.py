@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Sync proxy rule lists into the Loon/ directory and refresh upstream rulesets.
+"""Sync custom and upstream proxy rule lists into Clash/ and Loon/.
 
 This script is the single automation entry point for the rule lists in this
 repository. It has three jobs:
 
-1. Custom rules: mirror the hand-maintained files under Clash/ into Loon/,
-   dropping rule types that Loon does not support (PROCESS-NAME).
+1. Custom rules: normalize and sort the single hand-maintained CustomRules.list
+   file (TYPE,PAYLOAD,TARGET[,no-resolve]), split DIRECT/PROXY/REJECT entries
+   into DirectRule/ProxyRule/RejectRule for both Clash/ and Loon/ (dropping
+   PROCESS-NAME for Loon), and collect entries targeting upstream ruleset names
+   (e.g. Copilot, XAI) to merge in step 3.
 2. Game rulesets: build the GameDownload / GameStore lists from the upstream
    geosite data, keeping only the domain families each platform uses for
    content delivery or for storefront / account / community traffic.
 3. Upstream rulesets: download the rulesets we mirror from
-   MetaCubeX/meta-rules-dat (meta branch) and write them into both Clash/
-   and Loon/.
+   MetaCubeX/meta-rules-dat (meta branch), append any matching extra rules from
+   CustomRules.list, and write them into both Clash/ and Loon/.
 
 Only the Python standard library is used, so the script runs unchanged on a
 local machine and in GitHub Actions:
@@ -69,8 +72,14 @@ RULE_TYPE_ORDER = (
 )
 RULE_TYPE_RANK = {kind: idx for idx, kind in enumerate(RULE_TYPE_ORDER)}
 
-# Hand-maintained lists: Clash/ is the source of truth, Loon/ is generated.
-CUSTOM_RULES: tuple[str, ...] = ("DirectRule", "ProxyRule", "RejectRule")
+# Single hand-maintained source file: each rule line specifies its target
+# (DIRECT / PROXY / REJECT, or an upstream ruleset name such as Copilot / XAI).
+CUSTOM_SOURCE = REPO_ROOT / "CustomRules.list"
+CUSTOM_POLICY_TARGETS: dict[str, str] = {
+    "DIRECT": "DirectRule",
+    "PROXY": "ProxyRule",
+    "REJECT": "RejectRule",
+}
 
 # Upstream rulesets mirrored into both Clash/ and Loon/.
 # name -> tuple of paths relative to UPSTREAM_BASE
@@ -91,19 +100,32 @@ UPSTREAM_RULESETS: dict[str, tuple[str, ...]] = {
     "PT": ("geosite/tracker.list",),
 }
 
-# Rules added on top of the upstream lists above. Only needed for rule sets
-# that have no complete upstream list of their own: Microsoft Copilot ships
-# without a geosite list, and its domains are combined with the upstream
-# GitHub Copilot list here so that a single Copilot rule set covers both
-# products (route it before the Microsoft / GitHub providers to give Copilot
-# its own policy).
-EXTRA_RULES: dict[str, tuple[str, ...]] = {
-    "Copilot": (
-        "DOMAIN-SUFFIX,copilot-stg.com",
-        "DOMAIN-SUFFIX,copilot.com",
-        "DOMAIN-SUFFIX,copilot.microsoft.com",
-    ),
-}
+@dataclass(frozen=True)
+class CustomRuleEntry:
+    """One normalized rule entry read from CustomRules.list."""
+
+    base_rule: str
+    target: str
+    no_resolve: bool = False
+
+    def format_source_line(self) -> str:
+        if self.no_resolve:
+            return f"{self.base_rule},{self.target},no-resolve"
+        return f"{self.base_rule},{self.target}"
+
+    def format_provider_rule(self) -> str:
+        if self.no_resolve:
+            return f"{self.base_rule},no-resolve"
+        return self.base_rule
+
+
+@dataclass(frozen=True)
+class ParsedCustomRules:
+    """Normalized output produced from CustomRules.list."""
+
+    normalized_source_lines: list[str]
+    policy_buckets: dict[str, list[str]]
+    upstream_extras: dict[str, list[str]]
 
 
 @dataclass(frozen=True)
@@ -707,23 +729,137 @@ def build_game_rules(
     return canonical(compress(kept))
 
 
-def sync_custom_rules(updated: str, *, dry_run: bool = False) -> int:
-    """Normalize hand-maintained Clash/ lists and mirror Loon-compatible rules into Loon/."""
+def parse_custom_source(source: Path = CUSTOM_SOURCE) -> ParsedCustomRules:
+    """Parse, validate, deduplicate, and canonically sort CustomRules.list."""
+    if not source.is_file():
+        raise FileNotFoundError(f"missing custom rule source: {source}")
+    lines = read_lines(source)
+    header = lines[:4]
+    if len(header) != 4 or any(
+        not line.startswith(prefix)
+        for line, prefix in zip(header, EXPECTED_HEADER_PREFIXES)
+    ):
+        raise ValueError(f"invalid 4-line header in {source}")
+
+    policy_target_map = {policy.lower(): policy for policy in CUSTOM_POLICY_TARGETS}
+    upstream_target_map = {name.lower(): name for name in UPSTREAM_RULESETS}
+    seen_targets: dict[str, str] = {}
+    seen_entries: dict[tuple[str, str], CustomRuleEntry] = {}
+
+    for line_no, raw_line in enumerate(lines[4:], start=5):
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = [part.strip() for part in stripped.split(",")]
+        if len(parts) not in (3, 4):
+            raise ValueError(
+                f"invalid custom rule at {source.name}:{line_no}: {raw_line!r} "
+                "(expected TYPE,PAYLOAD,TARGET[,no-resolve])"
+            )
+        kind = parts[0].upper()
+        if kind not in RULE_TYPE_RANK:
+            raise ValueError(
+                f"unsupported rule type {kind!r} at {source.name}:{line_no}"
+            )
+        payload = parts[1]
+        if not payload:
+            raise ValueError(f"empty rule payload at {source.name}:{line_no}")
+
+        no_resolve = False
+        if len(parts) == 3:
+            target_raw = parts[2]
+        elif parts[3].lower() == "no-resolve":
+            target_raw = parts[2]
+            no_resolve = True
+        elif parts[2].lower() == "no-resolve":
+            target_raw = parts[3]
+            no_resolve = True
+        else:
+            raise ValueError(
+                f"unsupported option at {source.name}:{line_no}: {raw_line!r}"
+            )
+
+        if no_resolve and kind not in ("IP-CIDR", "IP-CIDR6"):
+            raise ValueError(
+                f"no-resolve is only valid for IP-CIDR/IP-CIDR6 at {source.name}:{line_no}"
+            )
+
+        target_key = target_raw.lower()
+        if target_key in policy_target_map:
+            target = policy_target_map[target_key]
+        elif target_key in upstream_target_map:
+            target = upstream_target_map[target_key]
+        else:
+            valid = sorted(list(CUSTOM_POLICY_TARGETS) + list(UPSTREAM_RULESETS))
+            raise ValueError(
+                f"unknown target {target_raw!r} at {source.name}:{line_no} "
+                f"(valid: {', '.join(valid)})"
+            )
+
+        base_rule = normalize_rule(f"{kind},{payload}")
+        prev_target = seen_targets.get(base_rule)
+        if prev_target is not None and prev_target != target:
+            raise ValueError(
+                f"conflicting targets for {base_rule!r} at {source.name}:{line_no}: "
+                f"{prev_target} vs {target}"
+            )
+        seen_targets[base_rule] = target
+
+        key = (base_rule, target)
+        prev_entry = seen_entries.get(key)
+        if prev_entry is not None and prev_entry.no_resolve != no_resolve:
+            raise ValueError(
+                f"conflicting no-resolve flag for {base_rule!r} ({target}) "
+                f"at {source.name}:{line_no}"
+            )
+        seen_entries[key] = CustomRuleEntry(
+            base_rule=base_rule,
+            target=target,
+            no_resolve=no_resolve,
+        )
+
+    sorted_entries = sorted(
+        seen_entries.values(),
+        key=lambda item: (rule_sort_key(item.base_rule), item.target.lower()),
+    )
+    policy_buckets: dict[str, list[str]] = {
+        name: [] for name in CUSTOM_POLICY_TARGETS.values()
+    }
+    upstream_extras: dict[str, list[str]] = {name: [] for name in UPSTREAM_RULESETS}
+    for entry in sorted_entries:
+        if entry.target in CUSTOM_POLICY_TARGETS:
+            policy_buckets[CUSTOM_POLICY_TARGETS[entry.target]].append(
+                entry.format_provider_rule()
+            )
+        else:
+            upstream_extras[entry.target].append(entry.format_provider_rule())
+
+    return ParsedCustomRules(
+        normalized_source_lines=[e.format_source_line() for e in sorted_entries],
+        policy_buckets=policy_buckets,
+        upstream_extras=upstream_extras,
+    )
+
+
+def sync_custom_rules(
+    updated: str,
+    parsed: ParsedCustomRules,
+    *,
+    dry_run: bool = False,
+) -> int:
+    """Normalize CustomRules.list and split policy entries into Clash/ and Loon/."""
     changed = 0
-    for name in CUSTOM_RULES:
-        source = CLASH_DIR / f"{name}.list"
-        if not source.is_file():
-            raise FileNotFoundError(f"missing custom rule source: {source}")
-        lines = read_lines(source)
-        header = lines[:4]
-        if len(header) != 4 or any(
-            not line.startswith(prefix)
-            for line, prefix in zip(header, EXPECTED_HEADER_PREFIXES)
-        ):
-            raise ValueError(f"invalid 4-line header in {source}")
+    if write_if_changed(
+        CUSTOM_SOURCE,
+        build_header("CustomRules", updated) + parsed.normalized_source_lines,
+        label="CustomRules",
+        dry_run=dry_run,
+    ):
+        changed += 1
+    for ruleset_name in CUSTOM_POLICY_TARGETS.values():
         changed += write_clash_and_loon(
-            name,
-            rules_without_blanks(lines[4:]),
+            ruleset_name,
+            parsed.policy_buckets[ruleset_name],
             updated,
             dry_run=dry_run,
         )
@@ -748,16 +884,17 @@ def sync_game_rulesets(
 def sync_upstream_rulesets(
     updated: str,
     cache: dict[str, str],
+    upstream_extras: dict[str, list[str]],
     *,
     dry_run: bool = False,
 ) -> int:
-    """Write upstream MetaCubeX mirrors into Clash/ and Loon/."""
+    """Write upstream MetaCubeX mirrors plus CustomRules extras into Clash/ and Loon/."""
     changed = 0
     for name, sources in UPSTREAM_RULESETS.items():
         rules: list[str] = []
         for relative_path in sources:
             rules.extend(parse_upstream(relative_path, cache[relative_path]))
-        rules.extend(EXTRA_RULES.get(name, ()))
+        rules.extend(upstream_extras.get(name, ()))
         changed += write_clash_and_loon(name, rules, updated, dry_run=dry_run)
     return changed
 
@@ -807,17 +944,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"run at {updated} ({TIMEZONE_NAME}){mode}")
 
     try:
+        parsed_custom = (
+            parse_custom_source()
+            if ("custom" in targets or "upstream" in targets)
+            else None
+        )
         cache = fetch_all_upstream(
             collect_required_upstream_paths(targets),
             max_workers=args.workers,
         )
         changed = 0
         if "custom" in targets:
-            changed += sync_custom_rules(updated, dry_run=args.dry_run)
+            assert parsed_custom is not None
+            changed += sync_custom_rules(updated, parsed_custom, dry_run=args.dry_run)
         if "game" in targets:
             changed += sync_game_rulesets(updated, cache, dry_run=args.dry_run)
         if "upstream" in targets:
-            changed += sync_upstream_rulesets(updated, cache, dry_run=args.dry_run)
+            assert parsed_custom is not None
+            changed += sync_upstream_rulesets(
+                updated,
+                cache,
+                parsed_custom.upstream_extras,
+                dry_run=args.dry_run,
+            )
     except Exception as exc:  # noqa: BLE001 - surface any failure to CI logs
         print(f"error: {exc}", file=sys.stderr)
         return 1

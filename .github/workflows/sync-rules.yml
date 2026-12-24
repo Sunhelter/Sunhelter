@@ -9,9 +9,7 @@ on:
     branches:
       - main
     paths:
-      - 'Clash/DirectRule.list'
-      - 'Clash/ProxyRule.list'
-      - 'Clash/RejectRule.list'
+      - 'CustomRules.list'
       - 'scripts/sync_rules.py'
 
 permissions:
@@ -40,10 +38,10 @@ jobs:
 
       - name: Commit and push changes
         run: |
-          if [ -n "$(git status --porcelain Clash/ Loon/)" ]; then
+          if [ -n "$(git status --porcelain CustomRules.list Clash/ Loon/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Clash/ Loon/
+            git add CustomRules.list Clash/ Loon/
             git commit -m "Sync proxy rules"
             git push
           else
