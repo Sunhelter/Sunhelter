@@ -1,7 +1,7 @@
 # NAME: Apple
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-19 07:29:08
+# UPDATED: 2026-12-25 08:00:07
 DOMAIN,appldnld.g.aaplimg.com
 DOMAIN,iosapps.itunes.g.aaplimg.com
 DOMAIN,osxapps.itunes.g.aaplimg.com
@@ -13,7 +13,6 @@ DOMAIN,notary-submissions-prod.s3-accelerate.amazonaws.com
 DOMAIN,notary-submissions-prod.s3.us-west-2.amazonaws.com
 DOMAIN,adcdownload.apple.com
 DOMAIN,appldnld.apple.com
-DOMAIN,apple-tv-plus-press.apple.com
 DOMAIN,amp-api.apps.apple.com
 DOMAIN,amp-api-edge.apps.apple.com
 DOMAIN,amp-api-search-edge.apps.apple.com
@@ -63,8 +62,6 @@ DOMAIN,cma.itunes.apple.com
 DOMAIN,downloaddispatch.itunes.apple.com
 DOMAIN,entitlements-edge.itunes.apple.com
 DOMAIN,fpinit.itunes.apple.com
-DOMAIN,hls.itunes.apple.com
-DOMAIN,hls-amt.itunes.apple.com
 DOMAIN,inappcheck.itunes.apple.com
 DOMAIN,init.itunes.apple.com
 DOMAIN,iosapps.itunes.apple.com
@@ -93,7 +90,6 @@ DOMAIN,sync.itunes.apple.com
 DOMAIN,tf-feedback.itunes.apple.com
 DOMAIN,universal-activity-service.itunes.apple.com
 DOMAIN,upp.itunes.apple.com
-DOMAIN,uts-api.itunes.apple.com
 DOMAIN,itunesconnect.apple.com
 DOMAIN,configuration.ls.apple.com
 DOMAIN,gsp10-ssl-cn.ls.apple.com
@@ -173,7 +169,6 @@ DOMAIN,cdn1.apple-mapkit.com
 DOMAIN,cdn2.apple-mapkit.com
 DOMAIN,cdn3.apple-mapkit.com
 DOMAIN,cdn4.apple-mapkit.com
-DOMAIN,tv.applemusic.com
 DOMAIN,app-site-association.cdn-apple.com
 DOMAIN,appleid.cdn-apple.com
 DOMAIN,cstat.cdn-apple.com

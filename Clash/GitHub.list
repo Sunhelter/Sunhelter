@@ -1,7 +1,7 @@
 # NAME: GitHub
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-06 17:57:26
+# UPDATED: 2026-12-25 08:00:07
 DOMAIN,github-cloud.s3.amazonaws.com
 DOMAIN,github-production-release-asset-2e65be.s3.amazonaws.com
 DOMAIN,github-production-repository-file-5c1aeb.s3.amazonaws.com
@@ -10,8 +10,6 @@ DOMAIN,github-production-upload-manifest-file-7fdce7.s3.amazonaws.com
 DOMAIN,github-production-user-asset-6210df.s3.amazonaws.com
 DOMAIN,github-api.arkoselabs.com
 DOMAIN,production-copilot-host-westus.webpubsub.azure.com
-DOMAIN,copilot-workspace.githubnext.com
-DOMAIN,copilot-proxy.githubusercontent.com
 DOMAIN,copilot-telemetry.githubusercontent.com
 DOMAIN,copilot-telemetry-service.githubusercontent.com
 DOMAIN,copilotprodattachments.blob.core.windows.net
