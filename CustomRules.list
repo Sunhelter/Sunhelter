@@ -2,16 +2,10 @@
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
 # UPDATED: 2026-12-24 17:28:15
-DOMAIN,ad.12306.cn,DIRECT
-DOMAIN,bdtj.tagtic.cn,DIRECT
-DOMAIN,ad.10010.com,DIRECT
-DOMAIN,analytics.95516.com,DIRECT
-DOMAIN,app.adjust.com,DIRECT
 DOMAIN,init.ess.apple.com,DIRECT
 DOMAIN,itunes.apple.com,DIRECT
 DOMAIN,smp-device-content.apple.com,DIRECT
 DOMAIN,time.apple.com,DIRECT
-DOMAIN,app.appsflyer.com,DIRECT
 DOMAIN,img.bfzypic.com,DIRECT
 DOMAIN,tiao.cjkypo.com,DIRECT
 DOMAIN,img.ffzypic.com,DIRECT
@@ -27,27 +21,11 @@ DOMAIN,alt8-mtalk.google.com,DIRECT
 DOMAIN,dl.google.com,DIRECT
 DOMAIN,dl.l.google.com,DIRECT
 DOMAIN,mtalk.google.com,DIRECT
-DOMAIN,clientservices.googleapis.com,DIRECT
-DOMAIN,update.googleapis.com,DIRECT
 DOMAIN,vip.imgffzy.com,DIRECT
 DOMAIN,img.liangzipic.com,DIRECT
 DOMAIN,image.maimn.com,DIRECT
-DOMAIN,eco-push-api-client.meiqia.com,DIRECT
-DOMAIN,new-api.meiqia.com,DIRECT
-DOMAIN,tracking.miui.com,DIRECT
-DOMAIN,log.mmstat.com,DIRECT
-DOMAIN,sycm.mmstat.com,DIRECT
 DOMAIN,m3u8.mstopq.com,DIRECT
-DOMAIN,fairplay.l.qq.com,DIRECT
-DOMAIN,livew.l.qq.com,DIRECT
-DOMAIN,vd.l.qq.com,DIRECT
-DOMAIN,vi.l.qq.com,DIRECT
-DOMAIN,deo.shopeemobile.com,DIRECT
-DOMAIN,analytics.strava.com,DIRECT
 DOMAIN,ts.thefilehosting.com,DIRECT
-DOMAIN,errlog.umeng.com,DIRECT
-DOMAIN,msg.umeng.com,DIRECT
-DOMAIN,msg.umengcloud.com,DIRECT
 DOMAIN,ok.zuidapic.com,DIRECT
 DOMAIN,origin-a.akamaihd.net,DIRECT
 DOMAIN,rewards.hypixel.net,DIRECT
@@ -59,7 +37,6 @@ DOMAIN,lain.bgm.tv,DIRECT
 DOMAIN,static.jssp.tv,DIRECT
 DOMAIN-KEYWORD,ttcdn-tos.kkimg.cc,DIRECT
 DOMAIN-KEYWORD,api.smoot.apple.cn,DIRECT
-DOMAIN-KEYWORD,api-adservices.apple.com,DIRECT
 DOMAIN-KEYWORD,ess.apple.com,DIRECT
 DOMAIN-KEYWORD,gsa.apple.com,DIRECT
 DOMAIN-KEYWORD,humb.apple.com,DIRECT
@@ -84,21 +61,18 @@ DOMAIN-KEYWORD,vip.ffzy-online,DIRECT
 DOMAIN-KEYWORD,vip.ffzy-play,DIRECT
 DOMAIN-KEYWORD,vip.kuaikan-cdn,DIRECT
 DOMAIN-KEYWORD,vip.lz-cdn,DIRECT
-DOMAIN-KEYWORD,anti-ad.net,DIRECT
 DOMAIN-KEYWORD,cnki.net,DIRECT
 DOMAIN-KEYWORD,o.lencr.org,DIRECT
 DOMAIN-KEYWORD,pkulaw,DIRECT
 DOMAIN-KEYWORD,readcube,DIRECT
 DOMAIN-KEYWORD,sciencedirect,DIRECT
 DOMAIN-KEYWORD,wanfangdata,DIRECT
-DOMAIN-KEYWORD,wb_ad,DIRECT
 DOMAIN-KEYWORD,westlawchina,DIRECT
 DOMAIN-SUFFIX,vercel.app,PROXY
 DOMAIN-SUFFIX,dscloud.biz,DIRECT
 DOMAIN-SUFFIX,koodomobile.ca,DIRECT
 DOMAIN-SUFFIX,nn.ci,PROXY
 DOMAIN-SUFFIX,fus.cdn.krcom.cn,DIRECT
-DOMAIN-SUFFIX,weather-analytics-events.apple.com,DIRECT
 DOMAIN-SUFFIX,weather-data.apple.com,DIRECT
 DOMAIN-SUFFIX,weather-map.apple.com,DIRECT
 DOMAIN-SUFFIX,baomitu.com,DIRECT
@@ -110,8 +84,6 @@ DOMAIN-SUFFIX,copilot-stg.com,Copilot
 DOMAIN-SUFFIX,dsmynas.com,DIRECT
 DOMAIN-SUFFIX,ol.epicgames.com,DIRECT
 DOMAIN-SUFFIX,familyds.com,DIRECT
-DOMAIN-SUFFIX,dizhensubao.getui.com,DIRECT
-DOMAIN-SUFFIX,googletraveladservices.com,DIRECT
 DOMAIN-SUFFIX,grok-sandbox.com,XAI
 DOMAIN-SUFFIX,groktpcontent.com,XAI
 DOMAIN-SUFFIX,grokusercontent.com,XAI
@@ -139,7 +111,6 @@ DOMAIN-SUFFIX,synology.me,DIRECT
 DOMAIN-SUFFIX,dscloud.mobi,DIRECT
 DOMAIN-SUFFIX,dsmynas.net,DIRECT
 DOMAIN-SUFFIX,familyds.net,DIRECT
-DOMAIN-SUFFIX,tracking-protection.cdn.mozilla.net,DIRECT
 DOMAIN-SUFFIX,researchgate.net,DIRECT
 DOMAIN-SUFFIX,acm.org,DIRECT
 DOMAIN-SUFFIX,cabdirect.org,DIRECT

@@ -1,17 +1,11 @@
 # NAME: DirectRule
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-06 17:57:26
-DOMAIN,ad.12306.cn
-DOMAIN,bdtj.tagtic.cn
-DOMAIN,ad.10010.com
-DOMAIN,analytics.95516.com
-DOMAIN,app.adjust.com
+# UPDATED: 2026-12-27 02:10:52
 DOMAIN,init.ess.apple.com
 DOMAIN,itunes.apple.com
 DOMAIN,smp-device-content.apple.com
 DOMAIN,time.apple.com
-DOMAIN,app.appsflyer.com
 DOMAIN,img.bfzypic.com
 DOMAIN,tiao.cjkypo.com
 DOMAIN,img.ffzypic.com
@@ -27,27 +21,11 @@ DOMAIN,alt8-mtalk.google.com
 DOMAIN,dl.google.com
 DOMAIN,dl.l.google.com
 DOMAIN,mtalk.google.com
-DOMAIN,clientservices.googleapis.com
-DOMAIN,update.googleapis.com
 DOMAIN,vip.imgffzy.com
 DOMAIN,img.liangzipic.com
 DOMAIN,image.maimn.com
-DOMAIN,eco-push-api-client.meiqia.com
-DOMAIN,new-api.meiqia.com
-DOMAIN,tracking.miui.com
-DOMAIN,log.mmstat.com
-DOMAIN,sycm.mmstat.com
 DOMAIN,m3u8.mstopq.com
-DOMAIN,fairplay.l.qq.com
-DOMAIN,livew.l.qq.com
-DOMAIN,vd.l.qq.com
-DOMAIN,vi.l.qq.com
-DOMAIN,deo.shopeemobile.com
-DOMAIN,analytics.strava.com
 DOMAIN,ts.thefilehosting.com
-DOMAIN,errlog.umeng.com
-DOMAIN,msg.umeng.com
-DOMAIN,msg.umengcloud.com
 DOMAIN,ok.zuidapic.com
 DOMAIN,origin-a.akamaihd.net
 DOMAIN,rewards.hypixel.net
@@ -59,7 +37,6 @@ DOMAIN,lain.bgm.tv
 DOMAIN,static.jssp.tv
 DOMAIN-KEYWORD,ttcdn-tos.kkimg.cc
 DOMAIN-KEYWORD,api.smoot.apple.cn
-DOMAIN-KEYWORD,api-adservices.apple.com
 DOMAIN-KEYWORD,ess.apple.com
 DOMAIN-KEYWORD,gsa.apple.com
 DOMAIN-KEYWORD,humb.apple.com
@@ -84,19 +61,16 @@ DOMAIN-KEYWORD,vip.ffzy-online
 DOMAIN-KEYWORD,vip.ffzy-play
 DOMAIN-KEYWORD,vip.kuaikan-cdn
 DOMAIN-KEYWORD,vip.lz-cdn
-DOMAIN-KEYWORD,anti-ad.net
 DOMAIN-KEYWORD,cnki.net
 DOMAIN-KEYWORD,o.lencr.org
 DOMAIN-KEYWORD,pkulaw
 DOMAIN-KEYWORD,readcube
 DOMAIN-KEYWORD,sciencedirect
 DOMAIN-KEYWORD,wanfangdata
-DOMAIN-KEYWORD,wb_ad
 DOMAIN-KEYWORD,westlawchina
 DOMAIN-SUFFIX,dscloud.biz
 DOMAIN-SUFFIX,koodomobile.ca
 DOMAIN-SUFFIX,fus.cdn.krcom.cn
-DOMAIN-SUFFIX,weather-analytics-events.apple.com
 DOMAIN-SUFFIX,weather-data.apple.com
 DOMAIN-SUFFIX,weather-map.apple.com
 DOMAIN-SUFFIX,baomitu.com
@@ -105,8 +79,6 @@ DOMAIN-SUFFIX,bootcss.com
 DOMAIN-SUFFIX,dsmynas.com
 DOMAIN-SUFFIX,ol.epicgames.com
 DOMAIN-SUFFIX,familyds.com
-DOMAIN-SUFFIX,dizhensubao.getui.com
-DOMAIN-SUFFIX,googletraveladservices.com
 DOMAIN-SUFFIX,jiasule.com
 DOMAIN-SUFFIX,koodomobile.com
 DOMAIN-SUFFIX,nature.com
@@ -127,7 +99,6 @@ DOMAIN-SUFFIX,synology.me
 DOMAIN-SUFFIX,dscloud.mobi
 DOMAIN-SUFFIX,dsmynas.net
 DOMAIN-SUFFIX,familyds.net
-DOMAIN-SUFFIX,tracking-protection.cdn.mozilla.net
 DOMAIN-SUFFIX,researchgate.net
 DOMAIN-SUFFIX,acm.org
 DOMAIN-SUFFIX,cabdirect.org
