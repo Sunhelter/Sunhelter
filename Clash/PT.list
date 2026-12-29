@@ -1,7 +1,7 @@
 # NAME: PT
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-28 07:37:47
+# UPDATED: 2026-12-29 10:51:50
 DOMAIN-SUFFIX,ianon.app
 DOMAIN-SUFFIX,tracker.qu.ax
 DOMAIN-SUFFIX,dmhy.best
@@ -53,12 +53,11 @@ DOMAIN-SUFFIX,admin.52ywp.com
 DOMAIN-SUFFIX,p4p.arenabg.com
 DOMAIN-SUFFIX,announce.augrains.com
 DOMAIN-SUFFIX,tracker.augrains.com
+DOMAIN-SUFFIX,tr.btube3.com
 DOMAIN-SUFFIX,open.demonii.com
 DOMAIN-SUFFIX,exodus.desync.com
-DOMAIN-SUFFIX,tracker.dhitechnical.com
 DOMAIN-SUFFIX,dicmusic.com
 DOMAIN-SUFFIX,tracker.dler.com
-DOMAIN-SUFFIX,torrent.tracker.durukanbal.com
 DOMAIN-SUFFIX,tracker.filemail.com
 DOMAIN-SUFFIX,open.ftorrent.com
 DOMAIN-SUFFIX,greatposterwall.com
@@ -92,6 +91,7 @@ DOMAIN-SUFFIX,jpopsuki.eu
 DOMAIN-SUFFIX,martin-gebhardt.eu
 DOMAIN-SUFFIX,ipv4announce.sktorrent.eu
 DOMAIN-SUFFIX,tracker.vectahosting.eu
+DOMAIN-SUFFIX,tr.abir.ga
 DOMAIN-SUFFIX,tracker.gmi.gd
 DOMAIN-SUFFIX,tracker.zhuqiy.dgj055.icu
 DOMAIN-SUFFIX,tracker.bunk.im
@@ -163,6 +163,7 @@ DOMAIN-SUFFIX,ccfbits.org
 DOMAIN-SUFFIX,tracker.dler.org
 DOMAIN-SUFFIX,tracker2.dler.org
 DOMAIN-SUFFIX,dmhy.org
+DOMAIN-SUFFIX,edgev.duckdns.org
 DOMAIN-SUFFIX,tr4ck3r.duckdns.org
 DOMAIN-SUFFIX,eastgame.org
 DOMAIN-SUFFIX,et8.org
@@ -230,7 +231,6 @@ DOMAIN-SUFFIX,tracker.gcrenwp.top
 DOMAIN-SUFFIX,hdkylin.top
 DOMAIN-SUFFIX,hhanclub.top
 DOMAIN-SUFFIX,pttime.top
-DOMAIN-SUFFIX,tr3.ysagin.top
 DOMAIN-SUFFIX,animebytes.tv
 DOMAIN-SUFFIX,tracker.evergarden.uk
 DOMAIN-SUFFIX,tracker.nyaa.vc
@@ -243,4 +243,5 @@ DOMAIN-SUFFIX,t.213891.xyz
 DOMAIN-SUFFIX,chdbits.xyz
 DOMAIN-SUFFIX,chddiy.xyz
 DOMAIN-SUFFIX,hdpt.xyz
+DOMAIN-SUFFIX,v2.iperson.xyz
 DOMAIN-SUFFIX,rousi.zip
