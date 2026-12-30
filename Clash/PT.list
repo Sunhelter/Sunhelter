@@ -1,7 +1,7 @@
 # NAME: PT
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-29 10:51:50
+# UPDATED: 2026-12-30 09:16:17
 DOMAIN-SUFFIX,ianon.app
 DOMAIN-SUFFIX,tracker.qu.ax
 DOMAIN-SUFFIX,dmhy.best
@@ -15,7 +15,6 @@ DOMAIN-SUFFIX,m-team.cc
 DOMAIN-SUFFIX,mt.cc
 DOMAIN-SUFFIX,torrentleech.cc
 DOMAIN-SUFFIX,archive.torrentonline.cc
-DOMAIN-SUFFIX,hidden.torrentonline.cc
 DOMAIN-SUFFIX,whybother.torrentonline.cc
 DOMAIN-SUFFIX,zmpt.cc
 DOMAIN-SUFFIX,open.cd
@@ -91,7 +90,6 @@ DOMAIN-SUFFIX,jpopsuki.eu
 DOMAIN-SUFFIX,martin-gebhardt.eu
 DOMAIN-SUFFIX,ipv4announce.sktorrent.eu
 DOMAIN-SUFFIX,tracker.vectahosting.eu
-DOMAIN-SUFFIX,tr.abir.ga
 DOMAIN-SUFFIX,tracker.gmi.gd
 DOMAIN-SUFFIX,tracker.zhuqiy.dgj055.icu
 DOMAIN-SUFFIX,tracker.bunk.im
@@ -231,6 +229,7 @@ DOMAIN-SUFFIX,tracker.gcrenwp.top
 DOMAIN-SUFFIX,hdkylin.top
 DOMAIN-SUFFIX,hhanclub.top
 DOMAIN-SUFFIX,pttime.top
+DOMAIN-SUFFIX,tr3.ysagin.top
 DOMAIN-SUFFIX,animebytes.tv
 DOMAIN-SUFFIX,tracker.evergarden.uk
 DOMAIN-SUFFIX,tracker.nyaa.vc
@@ -243,5 +242,4 @@ DOMAIN-SUFFIX,t.213891.xyz
 DOMAIN-SUFFIX,chdbits.xyz
 DOMAIN-SUFFIX,chddiy.xyz
 DOMAIN-SUFFIX,hdpt.xyz
-DOMAIN-SUFFIX,v2.iperson.xyz
 DOMAIN-SUFFIX,rousi.zip

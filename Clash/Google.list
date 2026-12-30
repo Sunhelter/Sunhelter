@@ -1,7 +1,7 @@
 # NAME: Google
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-26 07:49:45
+# UPDATED: 2026-12-30 09:16:17
 DOMAIN,c.admob.com
 DOMAIN,admob-cn.com
 DOMAIN,app-analytics-services.com
@@ -491,12 +491,15 @@ DOMAIN-SUFFIX,youtube.com
 DOMAIN-SUFFIX,ads.youtube.com
 DOMAIN-SUFFIX,youtube-3rd-party.com
 DOMAIN-SUFFIX,youtube-nocookie.com
+DOMAIN-SUFFIX,youtubebrandcast.com
 DOMAIN-SUFFIX,youtubeeducation.com
 DOMAIN-SUFFIX,youtubefanfest.com
 DOMAIN-SUFFIX,youtubegaming.com
 DOMAIN-SUFFIX,youtubego.com
 DOMAIN-SUFFIX,youtubekids.com
 DOMAIN-SUFFIX,youtubemobilesupport.com
+DOMAIN-SUFFIX,youtubemusic.com
+DOMAIN-SUFFIX,youtubetv.com
 DOMAIN-SUFFIX,ytimg.com
 DOMAIN-SUFFIX,x.company
 DOMAIN-SUFFIX,google.co.cr
@@ -507,6 +510,7 @@ DOMAIN-SUFFIX,blogspot.cv
 DOMAIN-SUFFIX,google.cv
 DOMAIN-SUFFIX,blogspot.com.cy
 DOMAIN-SUFFIX,google.com.cy
+DOMAIN-SUFFIX,youtube.com.cy
 DOMAIN-SUFFIX,blogspot.cz
 DOMAIN-SUFFIX,google.cz
 DOMAIN-SUFFIX,youtube.cz
@@ -549,6 +553,7 @@ DOMAIN-SUFFIX,youtube.com.do
 DOMAIN-SUFFIX,google.dz
 DOMAIN-SUFFIX,google.com.ec
 DOMAIN-SUFFIX,youtube.com.ec
+DOMAIN-SUFFIX,youtube.ec
 DOMAIN-SUFFIX,blogspot.com.ee
 DOMAIN-SUFFIX,youtube.com.ee
 DOMAIN-SUFFIX,google.ee
@@ -605,6 +610,7 @@ DOMAIN-SUFFIX,youtube.com.hk
 DOMAIN-SUFFIX,youtube.hk
 DOMAIN-SUFFIX,youtube.com.hn
 DOMAIN-SUFFIX,google.hn
+DOMAIN-SUFFIX,youtube.hn
 DOMAIN-SUFFIX,devsitetest.how
 DOMAIN-SUFFIX,get.how
 DOMAIN-SUFFIX,blogspot.hr
@@ -621,6 +627,7 @@ DOMAIN-SUFFIX,google.co.id
 DOMAIN-SUFFIX,youtube.co.id
 DOMAIN-SUFFIX,youtubego.co.id
 DOMAIN-SUFFIX,womenwill.id
+DOMAIN-SUFFIX,youtube.id
 DOMAIN-SUFFIX,youtubego.id
 DOMAIN-SUFFIX,blogspot.ie
 DOMAIN-SUFFIX,google.ie
@@ -652,6 +659,7 @@ DOMAIN-SUFFIX,google.is
 DOMAIN-SUFFIX,youtube.is
 DOMAIN-SUFFIX,appbridge.it
 DOMAIN-SUFFIX,blogspot.it
+DOMAIN-SUFFIX,youtube.co.it
 DOMAIN-SUFFIX,google.it
 DOMAIN-SUFFIX,youtube.it
 DOMAIN-SUFFIX,google.je
@@ -670,6 +678,7 @@ DOMAIN-SUFFIX,google.co.ke
 DOMAIN-SUFFIX,youtube.co.ke
 DOMAIN-SUFFIX,google.kg
 DOMAIN-SUFFIX,google.com.kh
+DOMAIN-SUFFIX,youtube.com.kh
 DOMAIN-SUFFIX,google.ki
 DOMAIN-SUFFIX,blogspot.kr
 DOMAIN-SUFFIX,google.co.kr
@@ -685,6 +694,7 @@ DOMAIN-SUFFIX,google.com.lb
 DOMAIN-SUFFIX,youtube.com.lb
 DOMAIN-SUFFIX,blogspot.li
 DOMAIN-SUFFIX,google.li
+DOMAIN-SUFFIX,youtube.li
 DOMAIN-SUFFIX,page.link
 DOMAIN-SUFFIX,google.lk
 DOMAIN-SUFFIX,youtube.lk
@@ -707,6 +717,7 @@ DOMAIN-SUFFIX,youtube.ma
 DOMAIN-SUFFIX,blogspot.md
 DOMAIN-SUFFIX,google.md
 DOMAIN-SUFFIX,youtube.md
+DOMAIN-SUFFIX,youtube.co.me
 DOMAIN-SUFFIX,google.me
 DOMAIN-SUFFIX,youtube.me
 DOMAIN-SUFFIX,google.mg
@@ -773,10 +784,12 @@ DOMAIN-SUFFIX,blogspot.com.ng
 DOMAIN-SUFFIX,google.com.ng
 DOMAIN-SUFFIX,youtube.com.ng
 DOMAIN-SUFFIX,youtube.ng
+DOMAIN-SUFFIX,youtube.co.ni
 DOMAIN-SUFFIX,google.com.ni
 DOMAIN-SUFFIX,youtube.com.ni
 DOMAIN-SUFFIX,youtube.ni
 DOMAIN-SUFFIX,blogspot.nl
+DOMAIN-SUFFIX,youtube.co.nl
 DOMAIN-SUFFIX,google.nl
 DOMAIN-SUFFIX,youtube.nl
 DOMAIN-SUFFIX,blogspot.no
@@ -866,6 +879,7 @@ DOMAIN-SUFFIX,youtube.com.ro
 DOMAIN-SUFFIX,google.ro
 DOMAIN-SUFFIX,youtube.ro
 DOMAIN-SUFFIX,blogspot.rs
+DOMAIN-SUFFIX,youtube.co.rs
 DOMAIN-SUFFIX,google.rs
 DOMAIN-SUFFIX,youtube.rs
 DOMAIN-SUFFIX,get.rsvp

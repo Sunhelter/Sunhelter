@@ -1,7 +1,7 @@
 # NAME: Apple
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-25 08:00:07
+# UPDATED: 2026-12-30 09:16:17
 DOMAIN,appldnld.g.aaplimg.com
 DOMAIN,iosapps.itunes.g.aaplimg.com
 DOMAIN,osxapps.itunes.g.aaplimg.com
@@ -124,6 +124,7 @@ DOMAIN,ocsp2.apple.com
 DOMAIN,oscdn.apple.com
 DOMAIN,pancake.apple.com
 DOMAIN,pba0.apple.com
+DOMAIN,device-config.pcms.apple.com
 DOMAIN,podcasts.apple.com
 DOMAIN,amp-api.podcasts.apple.com
 DOMAIN,init-p01st.push.apple.com
