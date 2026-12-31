@@ -1,7 +1,7 @@
 # NAME: Google
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-30 09:16:17
+# UPDATED: 2026-12-31 08:57:27
 DOMAIN,c.admob.com
 DOMAIN,admob-cn.com
 DOMAIN,app-analytics-services.com
@@ -138,6 +138,7 @@ DOMAIN-SUFFIX,api.ai
 DOMAIN-SUFFIX,google.com.ai
 DOMAIN-SUFFIX,g.ai
 DOMAIN-SUFFIX,gemma.ai
+DOMAIN-SUFFIX,google.ai
 DOMAIN-SUFFIX,blogspot.al
 DOMAIN-SUFFIX,google.al
 DOMAIN-SUFFIX,youtube.al

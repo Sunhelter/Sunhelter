@@ -1,7 +1,7 @@
 # NAME: Microsoft
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-25 08:00:07
+# UPDATED: 2026-12-31 08:57:27
 DOMAIN,github-cloud.s3.amazonaws.com
 DOMAIN,github-production-release-asset-2e65be.s3.amazonaws.com
 DOMAIN,github-production-repository-file-5c1aeb.s3.amazonaws.com
@@ -10,8 +10,6 @@ DOMAIN,github-production-upload-manifest-file-7fdce7.s3.amazonaws.com
 DOMAIN,github-production-user-asset-6210df.s3.amazonaws.com
 DOMAIN,vsmarketplacebadge.apphb.com
 DOMAIN,github-api.arkoselabs.com
-DOMAIN,dc.applicationinsights.azure.com
-DOMAIN,live.applicationinsights.azure.com
 DOMAIN,bj1.api.bing.com
 DOMAIN,copilot-telemetry.githubusercontent.com
 DOMAIN,copilot-telemetry-service.githubusercontent.com
@@ -230,7 +228,7 @@ DOMAIN-SUFFIX,azchcdnq.com
 DOMAIN-SUFFIX,azchcdnr.com
 DOMAIN-SUFFIX,azchcdns.com
 DOMAIN-SUFFIX,azure.com
-DOMAIN-SUFFIX,in.applicationinsights.azure.com
+DOMAIN-SUFFIX,applicationinsights.azure.com
 DOMAIN-SUFFIX,azure-dns.com
 DOMAIN-SUFFIX,azure-sphere.com
 DOMAIN-SUFFIX,azurecosmosdb.com
@@ -534,6 +532,7 @@ DOMAIN-SUFFIX,adaptivecards.io
 DOMAIN-SUFFIX,applicationinsights.io
 DOMAIN-SUFFIX,atom.io
 DOMAIN-SUFFIX,azurecontainer.io
+DOMAIN-SUFFIX,azurecr.io
 DOMAIN-SUFFIX,gh.io
 DOMAIN-SUFFIX,ghcr.io
 DOMAIN-SUFFIX,git.io
@@ -611,6 +610,7 @@ DOMAIN-SUFFIX,efproject.net
 DOMAIN-SUFFIX,forza.net
 DOMAIN-SUFFIX,forzamotorsport.net
 DOMAIN-SUFFIX,hotmail.net
+DOMAIN-SUFFIX,int-azure-api.net
 DOMAIN-SUFFIX,l-msedge.net
 DOMAIN-SUFFIX,live.net
 DOMAIN-SUFFIX,management-azure-devices.net
@@ -667,6 +667,7 @@ DOMAIN-SUFFIX,vscode-webview.net
 DOMAIN-SUFFIX,what-fan.net
 DOMAIN-SUFFIX,windows.net
 DOMAIN-SUFFIX,windows-int.net
+DOMAIN-SUFFIX,windows-ppe.net
 DOMAIN-SUFFIX,windowscommunity.net
 DOMAIN-SUFFIX,winhec.net
 DOMAIN-SUFFIX,repo.new
