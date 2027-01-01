@@ -1,7 +1,7 @@
 # NAME: Google
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-31 08:57:27
+# UPDATED: 2027-01-01 09:18:41
 DOMAIN,c.admob.com
 DOMAIN,admob-cn.com
 DOMAIN,app-analytics-services.com
@@ -254,6 +254,7 @@ DOMAIN-SUFFIX,actifio.com
 DOMAIN-SUFFIX,admeld.com
 DOMAIN-SUFFIX,admob.com
 DOMAIN-SUFFIX,admob-cn.com
+DOMAIN-SUFFIX,adsbygoogle.com
 DOMAIN-SUFFIX,adsense.com
 DOMAIN-SUFFIX,adsensecustomsearchads.com
 DOMAIN-SUFFIX,adsenseformobileapps.com
@@ -368,6 +369,7 @@ DOMAIN-SUFFIX,googlee.com
 DOMAIN-SUFFIX,googleearth.com
 DOMAIN-SUFFIX,googlefiber.com
 DOMAIN-SUFFIX,googlefinland.com
+DOMAIN-SUFFIX,googlegroups.com
 DOMAIN-SUFFIX,googlemail.com
 DOMAIN-SUFFIX,googlemaps.com
 DOMAIN-SUFFIX,googleoptimize.com

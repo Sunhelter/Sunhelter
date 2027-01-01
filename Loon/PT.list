@@ -1,7 +1,7 @@
 # NAME: PT
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-31 08:57:27
+# UPDATED: 2027-01-01 09:18:41
 DOMAIN-SUFFIX,ianon.app
 DOMAIN-SUFFIX,tracker.qu.ax
 DOMAIN-SUFFIX,dmhy.best
@@ -51,8 +51,6 @@ DOMAIN-SUFFIX,rainbowisland.co
 DOMAIN-SUFFIX,1ptba.com
 DOMAIN-SUFFIX,admin.52ywp.com
 DOMAIN-SUFFIX,p4p.arenabg.com
-DOMAIN-SUFFIX,announce.augrains.com
-DOMAIN-SUFFIX,tracker.augrains.com
 DOMAIN-SUFFIX,tr.btube3.com
 DOMAIN-SUFFIX,open.demonii.com
 DOMAIN-SUFFIX,exodus.desync.com
@@ -129,7 +127,6 @@ DOMAIN-SUFFIX,carpt.net
 DOMAIN-SUFFIX,retracker01-msk-virt.corbina.net
 DOMAIN-SUFFIX,cyanbug.net
 DOMAIN-SUFFIX,bittorrent-tracker.e-n-c-r-y-p-t.net
-DOMAIN-SUFFIX,tracker.fnix.net
 DOMAIN-SUFFIX,gazellegames.net
 DOMAIN-SUFFIX,hhanclub.net
 DOMAIN-SUFFIX,tracker.internetwarriors.net
@@ -164,6 +161,7 @@ DOMAIN-SUFFIX,ccfbits.org
 DOMAIN-SUFFIX,tracker.dler.org
 DOMAIN-SUFFIX,tracker2.dler.org
 DOMAIN-SUFFIX,dmhy.org
+DOMAIN-SUFFIX,edgev.duckdns.org
 DOMAIN-SUFFIX,tr4ck3r.duckdns.org
 DOMAIN-SUFFIX,eastgame.org
 DOMAIN-SUFFIX,et8.org
@@ -244,4 +242,5 @@ DOMAIN-SUFFIX,t.213891.xyz
 DOMAIN-SUFFIX,chdbits.xyz
 DOMAIN-SUFFIX,chddiy.xyz
 DOMAIN-SUFFIX,hdpt.xyz
+DOMAIN-SUFFIX,tracker.iperson.xyz
 DOMAIN-SUFFIX,rousi.zip
