@@ -1,7 +1,7 @@
 # NAME: PT
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2027-01-02 09:08:32
+# UPDATED: 2027-01-03 02:55:48
 DOMAIN-SUFFIX,ianon.app
 DOMAIN-SUFFIX,tracker.qu.ax
 DOMAIN-SUFFIX,dmhy.best
@@ -15,7 +15,6 @@ DOMAIN-SUFFIX,m-team.cc
 DOMAIN-SUFFIX,mt.cc
 DOMAIN-SUFFIX,torrentleech.cc
 DOMAIN-SUFFIX,archive.torrentonline.cc
-DOMAIN-SUFFIX,hidden.torrentonline.cc
 DOMAIN-SUFFIX,whybother.torrentonline.cc
 DOMAIN-SUFFIX,zmpt.cc
 DOMAIN-SUFFIX,open.cd
@@ -51,6 +50,8 @@ DOMAIN-SUFFIX,rainbowisland.co
 DOMAIN-SUFFIX,1ptba.com
 DOMAIN-SUFFIX,admin.52ywp.com
 DOMAIN-SUFFIX,p4p.arenabg.com
+DOMAIN-SUFFIX,announce.augrains.com
+DOMAIN-SUFFIX,tracker.augrains.com
 DOMAIN-SUFFIX,open.demonii.com
 DOMAIN-SUFFIX,exodus.desync.com
 DOMAIN-SUFFIX,dicmusic.com
@@ -76,6 +77,7 @@ DOMAIN-SUFFIX,npupt.com
 DOMAIN-SUFFIX,static.nyap2p.com
 DOMAIN-SUFFIX,tracker.opentrackr.com
 DOMAIN-SUFFIX,tracker.openwebtorrent.com
+DOMAIN-SUFFIX,utracker.pbh-btn.com
 DOMAIN-SUFFIX,pterclub.com
 DOMAIN-SUFFIX,skyey2.com
 DOMAIN-SUFFIX,skyeysnow.com
@@ -126,6 +128,7 @@ DOMAIN-SUFFIX,broadcasthe.net
 DOMAIN-SUFFIX,carpt.net
 DOMAIN-SUFFIX,retracker01-msk-virt.corbina.net
 DOMAIN-SUFFIX,cyanbug.net
+DOMAIN-SUFFIX,freepbx-saltocasa.ddns.net
 DOMAIN-SUFFIX,bittorrent-tracker.e-n-c-r-y-p-t.net
 DOMAIN-SUFFIX,gazellegames.net
 DOMAIN-SUFFIX,hhanclub.net
@@ -161,7 +164,6 @@ DOMAIN-SUFFIX,ccfbits.org
 DOMAIN-SUFFIX,tracker.dler.org
 DOMAIN-SUFFIX,tracker2.dler.org
 DOMAIN-SUFFIX,dmhy.org
-DOMAIN-SUFFIX,edgev.duckdns.org
 DOMAIN-SUFFIX,tr4ck3r.duckdns.org
 DOMAIN-SUFFIX,eastgame.org
 DOMAIN-SUFFIX,et8.org
@@ -243,4 +245,5 @@ DOMAIN-SUFFIX,chdbits.xyz
 DOMAIN-SUFFIX,chddiy.xyz
 DOMAIN-SUFFIX,tracker.enitin.xyz
 DOMAIN-SUFFIX,hdpt.xyz
+DOMAIN-SUFFIX,tracker.iperson.xyz
 DOMAIN-SUFFIX,rousi.zip
