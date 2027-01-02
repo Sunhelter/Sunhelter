@@ -5,16 +5,18 @@ This script is the single automation entry point for the rule lists in this
 repository. It has three jobs:
 
 1. Custom rules: normalize and sort the single hand-maintained CustomRules.list
-   file (TYPE,PAYLOAD,TARGET[,no-resolve]), split DIRECT/PROXY/REJECT entries
-   into DirectRule/ProxyRule/RejectRule for both Clash/ and Loon/ (dropping
-   PROCESS-NAME for Loon), and collect entries targeting upstream ruleset names
-   (e.g. Copilot, XAI) to merge in step 3.
+   file (TYPE,PAYLOAD,TARGET[,no-resolve]), split DIRECT/PROXY entries into
+   DirectRule/ProxyRule for both Clash/ and Loon/ (dropping PROCESS-NAME for
+   Loon), and collect REJECT entries and entries targeting upstream ruleset
+   names (e.g. Copilot, XAI) to merge in step 3.
 2. Game rulesets: build the GameDownload / GameStore lists from the upstream
    geosite data, keeping only the domain families each platform uses for
    content delivery or for storefront / account / community traffic.
 3. Upstream rulesets: download the rulesets we mirror from
    MetaCubeX/meta-rules-dat (meta branch), append any matching extra rules from
-   CustomRules.list, and write them into both Clash/ and Loon/.
+   CustomRules.list, merge bufanche/xiaobaogao (data/src/list.csv) grade-A
+   non-Apple domains with CustomRules.list REJECT entries into RejectRule, and
+   write them into both Clash/ and Loon/.
 
 Only the Python standard library is used, so the script runs unchanged on a
 local machine and in GitHub Actions:
@@ -35,6 +37,8 @@ tree clean when upstream rules are unchanged.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import ipaddress
 import sys
 import time
@@ -52,6 +56,11 @@ CLASH_DIR = REPO_ROOT / "Clash"
 LOON_DIR = REPO_ROOT / "Loon"
 
 UPSTREAM_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
+XIAOBAOGAO_LIST_URL = (
+    "https://raw.githubusercontent.com/bufanche/xiaobaogao/main/data/src/list.csv"
+)
+XIAOBAOGAO_GRADES = frozenset({"A"})
+XIAOBAOGAO_EXCLUDED_VENDORS = frozenset({"苹果"})
 HTTP_TIMEOUT = 30
 HTTP_RETRIES = 3
 DEFAULT_WORKERS = 8
@@ -80,6 +89,7 @@ CUSTOM_POLICY_TARGETS: dict[str, str] = {
     "PROXY": "ProxyRule",
     "REJECT": "RejectRule",
 }
+LOCAL_ONLY_POLICY_RULESETS = ("DirectRule", "ProxyRule")
 
 # Upstream rulesets mirrored into both Clash/ and Loon/.
 # name -> tuple of paths relative to UPSTREAM_BASE
@@ -515,7 +525,10 @@ def fetch_all_upstream(
     worker_count = max(1, min(max_workers, len(unique_paths)))
     with ThreadPoolExecutor(max_workers=worker_count) as pool:
         future_to_path = {
-            pool.submit(http_get, f"{UPSTREAM_BASE}/{path}"): path
+            pool.submit(
+                http_get,
+                path if path.startswith(("http://", "https://")) else f"{UPSTREAM_BASE}/{path}",
+            ): path
             for path in unique_paths
         }
         for future in as_completed(future_to_path):
@@ -585,6 +598,30 @@ def convert_geoip(text: str) -> list[str]:
             rules.append(f"IP-CIDR6,{line},no-resolve")
         else:
             rules.append(f"IP-CIDR,{line},no-resolve")
+    return rules
+
+
+def parse_xiaobaogao_csv(text: str) -> list[str]:
+    """Parse bufanche/xiaobaogao list.csv and keep selected grade/vendor domains."""
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    required_columns = {"domain", "vendor", "grade"}
+    fieldnames = set(reader.fieldnames or ())
+    missing = sorted(required_columns - fieldnames)
+    if missing:
+        raise ValueError(
+            f"xiaobaogao list.csv missing required columns: {', '.join(missing)}"
+        )
+    rules: list[str] = []
+    for row in reader:
+        grade = (row.get("grade") or "").strip().upper()
+        vendor = (row.get("vendor") or "").strip()
+        domain = (row.get("domain") or "").strip().lower()
+        if not domain:
+            continue
+        if grade in XIAOBAOGAO_GRADES and vendor not in XIAOBAOGAO_EXCLUDED_VENDORS:
+            rules.append(f"DOMAIN-SUFFIX,{domain}")
+    if not rules:
+        raise ValueError("xiaobaogao list.csv produced 0 rules after filtering")
     return rules
 
 
@@ -856,7 +893,7 @@ def sync_custom_rules(
         dry_run=dry_run,
     ):
         changed += 1
-    for ruleset_name in CUSTOM_POLICY_TARGETS.values():
+    for ruleset_name in LOCAL_ONLY_POLICY_RULESETS:
         changed += write_clash_and_loon(
             ruleset_name,
             parsed.policy_buckets[ruleset_name],
@@ -885,10 +922,11 @@ def sync_upstream_rulesets(
     updated: str,
     cache: dict[str, str],
     upstream_extras: dict[str, list[str]],
+    reject_extras: Sequence[str] = (),
     *,
     dry_run: bool = False,
 ) -> int:
-    """Write upstream MetaCubeX mirrors plus CustomRules extras into Clash/ and Loon/."""
+    """Write upstream MetaCubeX mirrors, RejectRule, and CustomRules extras into Clash/ and Loon/."""
     changed = 0
     for name, sources in UPSTREAM_RULESETS.items():
         rules: list[str] = []
@@ -896,6 +934,14 @@ def sync_upstream_rulesets(
             rules.extend(parse_upstream(relative_path, cache[relative_path]))
         rules.extend(upstream_extras.get(name, ()))
         changed += write_clash_and_loon(name, rules, updated, dry_run=dry_run)
+    reject_rules = parse_xiaobaogao_csv(cache[XIAOBAOGAO_LIST_URL])
+    reject_rules.extend(reject_extras)
+    changed += write_clash_and_loon(
+        "RejectRule",
+        compress(reject_rules),
+        updated,
+        dry_run=dry_run,
+    )
     return changed
 
 
@@ -908,6 +954,7 @@ def collect_required_upstream_paths(targets: frozenset[str]) -> list[str]:
     if "upstream" in targets:
         for sources in UPSTREAM_RULESETS.values():
             paths.extend(sources)
+        paths.append(XIAOBAOGAO_LIST_URL)
     return paths
 
 
@@ -965,6 +1012,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 updated,
                 cache,
                 parsed_custom.upstream_extras,
+                reject_extras=parsed_custom.policy_buckets["RejectRule"],
                 dry_run=args.dry_run,
             )
     except Exception as exc:  # noqa: BLE001 - surface any failure to CI logs
