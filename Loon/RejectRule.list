@@ -1,7 +1,7 @@
 # NAME: RejectRule
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2027-01-03 02:55:48
+# UPDATED: 2027-01-03 03:01:21
 DOMAIN-SUFFIX,smetrics.samsung.com.cn
 DOMAIN-SUFFIX,vhs.wwstat.com.eo.unicomcdn.com.cn
 DOMAIN-SUFFIX,adlog.vivo.com.cn
@@ -317,3 +317,7 @@ DOMAIN-SUFFIX,devicelog.samsungcloudsolution.net
 DOMAIN-SUFFIX,bugreport.xiaomi.net
 DOMAIN-SUFFIX,nsp-logservice-hiview-p01-drru.obs.ru-northwest-2.myhuaweicloud.ru
 DOMAIN-SUFFIX,static.ptqy.gitv.tv
+IP-CIDR,106.120.143.227/32,no-resolve
+IP-CIDR,114.80.36.185/32,no-resolve
+IP-CIDR,117.134.71.39/32,no-resolve
+IP-CIDR,117.134.71.81/32,no-resolve
