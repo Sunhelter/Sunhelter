@@ -1,7 +1,7 @@
 # NAME: CustomRules
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2026-12-24 17:28:15
+# UPDATED: 2027-01-03 03:00:33
 DOMAIN,init.ess.apple.com,DIRECT
 DOMAIN,itunes.apple.com,DIRECT
 DOMAIN,smp-device-content.apple.com,DIRECT
@@ -131,6 +131,10 @@ IP-CIDR,1.0.0.1/32,PROXY,no-resolve
 IP-CIDR,1.1.1.1/32,PROXY,no-resolve
 IP-CIDR,8.8.4.4/32,PROXY,no-resolve
 IP-CIDR,8.8.8.8/32,PROXY,no-resolve
+IP-CIDR,106.120.143.227/32,REJECT,no-resolve
+IP-CIDR,114.80.36.185/32,REJECT,no-resolve
+IP-CIDR,117.134.71.39/32,REJECT,no-resolve
+IP-CIDR,117.134.71.81/32,REJECT,no-resolve
 PROCESS-NAME,amuled,DIRECT
 PROCESS-NAME,aria2c,DIRECT
 PROCESS-NAME,BaiduNetdisk_mac,DIRECT
