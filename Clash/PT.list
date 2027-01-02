@@ -1,7 +1,7 @@
 # NAME: PT
 # AUTHOR: Sunhelter
 # REPO: https://github.com/Sunhelter/Sunhelter
-# UPDATED: 2027-01-01 09:18:41
+# UPDATED: 2027-01-02 09:08:32
 DOMAIN-SUFFIX,ianon.app
 DOMAIN-SUFFIX,tracker.qu.ax
 DOMAIN-SUFFIX,dmhy.best
@@ -51,7 +51,6 @@ DOMAIN-SUFFIX,rainbowisland.co
 DOMAIN-SUFFIX,1ptba.com
 DOMAIN-SUFFIX,admin.52ywp.com
 DOMAIN-SUFFIX,p4p.arenabg.com
-DOMAIN-SUFFIX,tr.btube3.com
 DOMAIN-SUFFIX,open.demonii.com
 DOMAIN-SUFFIX,exodus.desync.com
 DOMAIN-SUFFIX,dicmusic.com
@@ -85,6 +84,7 @@ DOMAIN-SUFFIX,torrentsmd.com
 DOMAIN-SUFFIX,www.wareztorrent.com
 DOMAIN-SUFFIX,tracker.zhuqiy.com
 DOMAIN-SUFFIX,tracker.startwork.cv
+DOMAIN-SUFFIX,tracker.swarm.vrma.dev
 DOMAIN-SUFFIX,jpopsuki.eu
 DOMAIN-SUFFIX,martin-gebhardt.eu
 DOMAIN-SUFFIX,ipv4announce.sktorrent.eu
@@ -241,6 +241,6 @@ DOMAIN-SUFFIX,004430.xyz
 DOMAIN-SUFFIX,t.213891.xyz
 DOMAIN-SUFFIX,chdbits.xyz
 DOMAIN-SUFFIX,chddiy.xyz
+DOMAIN-SUFFIX,tracker.enitin.xyz
 DOMAIN-SUFFIX,hdpt.xyz
-DOMAIN-SUFFIX,tracker.iperson.xyz
 DOMAIN-SUFFIX,rousi.zip
